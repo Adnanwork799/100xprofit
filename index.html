@@ -411,52 +411,6 @@
 
     body.dark-mode .balance-amount span.curr { color: #38bdf8; }
 
-    .mini-stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .mini-stat {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 14px;
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.18);
-    }
-
-    .mini-stat.purple {
-      background: rgba(124, 58, 237, 0.08);
-      border-color: rgba(124, 58, 237, 0.18);
-    }
-
-    body.dark-mode .mini-stat {
-      background: var(--card-dark-2);
-      border-color: var(--border-dark);
-    }
-
-    .mini-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #fff;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-
-    .mini-stat.purple .mini-icon {
-      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-    }
-
-    .mini-title { font-size: 0.72rem; color: var(--muted-light); }
-    body.dark-mode .mini-title { color: var(--muted-dark); }
-    .mini-val { font-size: 0.86rem; font-weight: 800; }
-
     .circle-icon {
       width: 50px;
       height: 50px;
@@ -1471,6 +1425,19 @@
             <button class="share-pill" type="button" onclick="shareLink('telegram')">Telegram</button>
           </div>
         </div>
+
+        <div class="card">
+          <div class="sec-header">
+            <div class="sec-title-group"><span class="sec-dot"></span>Active Depositors &amp; Team</div>
+            <span class="status-pill" id="teamActiveCountBadge">0 Active</span>
+          </div>
+          <div class="label-muted" style="margin-bottom:10px;">
+            Level 1 (10%) &amp; Level 2 (1%) members with their deposited amounts
+          </div>
+          <div id="teamMembersList" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="label-muted" style="font-size:0.82rem;">No active team depositors yet.</div>
+          </div>
+        </div>
       </section>
 
       <section class="screen" id="screen-deposit">
@@ -1896,6 +1863,116 @@
       if (u.profilePhoto) return u.profilePhoto;
       if (u.state && u.state.profilePhoto) return u.state.profilePhoto;
       return "";
+    }
+
+    function distributeReferralCommissionsOnDeposit(accounts, depositorIdx, depositAmount, sourceLabel) {
+      const amt = Number(depositAmount) || 0;
+      if (amt <= 0 || !Array.isArray(accounts) || depositorIdx < 0 || !accounts[depositorIdx]) return;
+
+      const depositor = accounts[depositorIdx];
+      const l1Code = (depositor.referredByCode || "").trim();
+      if (!l1Code) return;
+
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const l1Commission = Number((amt * 0.10).toFixed(2));
+      const l2Commission = Number((amt * 0.01).toFixed(2));
+
+      const l1Idx = accounts.findIndex(u => String(u.referralCode || "").trim() === l1Code);
+      if (l1Idx >= 0 && l1Idx !== depositorIdx && l1Commission > 0) {
+        const l1User = accounts[l1Idx];
+        l1User.state = l1User.state || {};
+        l1User.state.balance = (Number(l1User.state.balance) || 0) + l1Commission;
+        l1User.state.referralEarnings = (Number(l1User.state.referralEarnings) || 0) + l1Commission;
+        l1User.state.transactions = Array.isArray(l1User.state.transactions) ? l1User.state.transactions : [];
+        l1User.state.transactions.unshift({
+          title: `Level 1 (10%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
+          amount: l1Commission,
+          status: "Credited",
+          time: timeStr
+        });
+        accounts[l1Idx] = l1User;
+
+        const l2Code = (l1User.referredByCode || "").trim();
+        if (l2Code) {
+          const l2Idx = accounts.findIndex(u => String(u.referralCode || "").trim() === l2Code);
+          if (l2Idx >= 0 && l2Idx !== depositorIdx && l2Idx !== l1Idx && l2Commission > 0) {
+            const l2User = accounts[l2Idx];
+            l2User.state = l2User.state || {};
+            l2User.state.balance = (Number(l2User.state.balance) || 0) + l2Commission;
+            l2User.state.referralEarnings = (Number(l2User.state.referralEarnings) || 0) + l2Commission;
+            l2User.state.transactions = Array.isArray(l2User.state.transactions) ? l2User.state.transactions : [];
+            l2User.state.transactions.unshift({
+              title: `Level 2 (1%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
+              amount: l2Commission,
+              status: "Credited",
+              time: timeStr
+            });
+            accounts[l2Idx] = l2User;
+          }
+        }
+      }
+    }
+
+    function renderTeamActiveDepositors(rootUser) {
+      const listEl = document.getElementById("teamMembersList");
+      const badgeEl = document.getElementById("teamActiveCountBadge");
+      if (!listEl) return;
+
+      const cur = rootUser || getCurrentUser();
+      if (!cur) {
+        if (badgeEl) badgeEl.textContent = "0 Active";
+        listEl.innerHTML = `<div class="label-muted" style="font-size:0.82rem;">Please login to view your team.</div>`;
+        return;
+      }
+
+      const myCode = getOrCreateUserReferralCode(cur);
+      const accounts = getRegisteredAccounts();
+
+      const level1Users = accounts.filter(u => String(u.referredByCode || "").trim() === myCode);
+      const level1Codes = new Set(level1Users.map(u => String(u.referralCode || "").trim()).filter(Boolean));
+      const level2Users = accounts.filter(u => level1Codes.has(String(u.referredByCode || "").trim()));
+
+      const teamRows = [];
+      level1Users.forEach(u => teamRows.push({ user: u, level: "Level 1 (10%)" }));
+      level2Users.forEach(u => teamRows.push({ user: u, level: "Level 2 (1%)" }));
+
+      const activeDepositors = teamRows.filter(({ user }) => {
+        const st = user.state || {};
+        const dep = Number(st.totalDeposit) || 0;
+        const plansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
+        return dep > 0 || plansCount > 0;
+      });
+
+      if (badgeEl) {
+        badgeEl.textContent = `${activeDepositors.length} Active`;
+      }
+
+      if (!activeDepositors.length) {
+        listEl.innerHTML = `<div class="label-muted" style="font-size:0.82rem;">No active team depositors yet. When your referred users deposit, they will appear here with their deposit amount.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = activeDepositors.map(({ user, level }) => {
+        const st = user.state || {};
+        const totalDep = Number(st.totalDeposit) || 0;
+        const activePlansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
+        const planNames = Array.isArray(st.activePlans) && st.activePlans.length
+          ? st.activePlans.map(p => p.planName).join(", ")
+          : "Balance Deposit";
+
+        return `
+          <div class="log-item" style="align-items:flex-start;">
+            <div>
+              <div style="font-weight:800;">${user.fullName || "Member"} <span class="label-muted" style="font-weight:600;">(${user.phone || "—"})</span></div>
+              <div class="label-muted" style="font-size:0.74rem;margin-top:2px;">${level} • ${planNames} (${activePlansCount} active)</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:900;color:#10b981;">PKR ${totalDep.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <span class="status-pill">Active</span>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function resetWorkspaceForFreshSession() {
@@ -2535,13 +2612,18 @@
         u.state.balance = (Number(u.state.balance) || 0) + amt;
       }
 
+      distributeReferralCommissionsOnDeposit(accounts, uIdx, amt, matchedPlan ? matchedPlan.name : "Deposit");
+
       accounts[uIdx] = u;
       saveRegisteredAccounts(accounts);
-      if (u.phone === getCurrentUserPhone()) {
-        loadUserStateIntoApp(u);
+      const refreshedCurrent = accounts.find(acc => acc.phone === getCurrentUserPhone());
+      if (refreshedCurrent) {
+        loadUserStateIntoApp(refreshedCurrent);
+      } else {
+        renderTeamActiveDepositors();
       }
       renderAdminWorkspace();
-      showToast(`Deposit approved for ${u.fullName}`);
+      showToast(`Deposit approved & L1/L2 commissions credited for ${u.fullName}`);
     }
 
     function adminRejectUserDeposit(uIdx, dIdx) {
@@ -2670,6 +2752,7 @@
       refreshAdminVisibility(userObj);
       processPlanCycles();
       syncAllUIAndPersist();
+      renderTeamActiveDepositors(userObj);
     }
 
     function syncAllUIAndPersist() {
@@ -2709,6 +2792,7 @@
       document.getElementById("depositScreenBalance").textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
       document.getElementById("withdrawScreenBalance").innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
       renderActivePlansSection();
+      renderTeamActiveDepositors();
     }
 
     function processPlanCycles() {
@@ -2955,7 +3039,6 @@
         appState.transactions.unshift({ title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
         syncAllUIAndPersist();
 
-        // Remove/hide proof form and clear inputs immediately after single submission
         document.getElementById("trxIdInput").value = "";
         document.getElementById("paymentScreenshotInput").value = "";
         proofScreenshotData = "";
@@ -3271,12 +3354,17 @@
       uState.deposits.unshift(logEntry);
       uState.transactions.unshift(logEntry);
       userObj.state = uState;
-
       accounts[idx] = userObj;
+
+      distributeReferralCommissionsOnDeposit(accounts, idx, amt, matchedPlan ? matchedPlan.name : "Manual Deposit");
+
       saveRegisteredAccounts(accounts);
 
-      if (targetPhone === getCurrentUserPhone()) {
-        loadUserStateIntoApp(userObj);
+      const refreshedCurrent = accounts.find(acc => acc.phone === getCurrentUserPhone());
+      if (refreshedCurrent) {
+        loadUserStateIntoApp(refreshedCurrent);
+      } else {
+        renderTeamActiveDepositors();
       }
 
       document.getElementById("adminManualDepositAmount").value = "";
@@ -3285,7 +3373,7 @@
       }
       populateAdminSelectors();
       renderAdminWorkspace();
-      showToast(`Manual deposit PKR ${amt.toLocaleString()} added for ${userObj.fullName}`);
+      showToast(`Manual deposit PKR ${amt.toLocaleString()} added & L1/L2 commissions credited for ${userObj.fullName}`);
     }
 
     function openDrawer() {
@@ -3329,6 +3417,9 @@
       document.querySelectorAll(".nav-tab").forEach(btn => btn.classList.remove("active"));
       const activeBtn = document.getElementById("tab-" + tabName);
       if (activeBtn) activeBtn.classList.add("active");
+      if (tabName === "team") {
+        renderTeamActiveDepositors();
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -3480,6 +3571,7 @@
     applyTheme();
     renderChallenges();
     renderGreetingAvatar((getCurrentUser() && getCurrentUser().fullName) || "M");
+    renderTeamActiveDepositors();
 
     setInterval(() => {
       processPlanCycles();
