@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Root Cause Isolation (v11)</title>
+  <title>Step 4 - Root Cause Fix (v12)</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -129,9 +129,9 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Signup &amp; Login (v11)</h1>
-      <p class="muted">Zero-block root-cause version: inline click + delegated capture listener + live log.</p>
-      <div id="statusBar" class="status">Status: Ready (v11 loaded)</div>
+      <h1>Step 4: Signup &amp; Login (v12)</h1>
+      <p class="muted">Root-cause fix: self-contained sync + async execution without external or global dependencies.</p>
+      <div id="statusBar" class="status">Status: Ready (v12 loaded)</div>
 
       <div id="authSection" class="grid-2">
         <!-- LOGIN PANEL -->
@@ -146,7 +146,7 @@
             <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Apna password likhein" />
           </div>
           <div class="actions">
-            <button id="btnLogin" type="button" class="primary" onclick="if(window.__s4){window.__s4.login()}">Login</button>
+            <button id="btnLogin" type="button" class="primary">Login</button>
           </div>
         </div>
 
@@ -170,8 +170,8 @@
             <input id="signupRef" name="referral" type="text" placeholder="Optional" />
           </div>
           <div class="actions">
-            <button id="btnSignup" type="button" class="blue" onclick="if(window.__s4){window.__s4.signup()}">Create Account</button>
-            <button id="btnDiag" type="button" class="ghost" onclick="if(window.__s4){window.__s4.diag()}">Run DB Check</button>
+            <button id="btnSignup" type="button" class="blue">Create Account</button>
+            <button id="btnDiag" type="button" class="ghost">Run DB Check</button>
           </div>
         </div>
       </div>
@@ -188,8 +188,8 @@
             <input id="newPassInput" name="new-password" type="password" autocomplete="new-password" placeholder="Naya password likhein" />
           </div>
           <div class="actions">
-            <button id="btnPass" type="button" class="blue" onclick="if(window.__s4){window.__s4.pass()}">Save New Password</button>
-            <button id="btnLogout" type="button" class="ghost" onclick="if(window.__s4){window.__s4.logout()}">Logout</button>
+            <button id="btnPass" type="button" class="blue">Save New Password</button>
+            <button id="btnLogout" type="button" class="ghost">Logout</button>
           </div>
         </div>
       </div>
@@ -197,19 +197,19 @@
 
     <div class="card">
       <h2>Step 4 Output</h2>
-      <pre id="debugBox">Page URL: pending...</pre>
+      <pre id="debugBox">Ready (v12)...</pre>
     </div>
   </div>
 
   <script>
     (function () {
-      const SUPABASE_URL = 'https://rnqkrujokwrmhoayhlzp.supabase.co';
-      const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJucWtydWpva3dybWhvYXlobHpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTAwNjAsImV4cCI6MjExMjI4NjA2MH0.R99Rz6JeceVnlVB4OBQqRyle0w0tCMIHP9v8ThWjokY';
-      const SESSION_KEY = 'step4_active_phone_v1';
+      var SUPABASE_URL = 'https://rnqkrujokwrmhoayhlzp.supabase.co';
+      var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJucWtydWpva3dybWhvYXlobHpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTAwNjAsImV4cCI6MjExMjI4NjA2MH0.R99Rz6JeceVnlVB4OBQqRyle0w0tCMIHP9v8ThWjokY';
+      var SESSION_KEY = 'step4_active_phone_v1';
 
-      let busy = false;
-      let currentUser = null;
-      const logs = [];
+      var busy = false;
+      var currentUser = null;
+      var logs = [];
 
       function pushLog(tag, detail) {
         logs.unshift({
@@ -221,14 +221,14 @@
       }
 
       function setStatus(msg, type) {
-        const el = document.getElementById('statusBar');
+        var el = document.getElementById('statusBar');
         if (!el) return;
         el.textContent = 'Status: ' + msg;
         el.className = 'status' + (type ? ' ' + type : '');
       }
 
       function setOutput(title, payload) {
-        const el = document.getElementById('debugBox');
+        var el = document.getElementById('debugBox');
         if (!el) return;
         el.textContent =
           title + '
@@ -244,8 +244,8 @@
           }, null, 2);
       }
 
-      pushLog('INIT', { loaded: 'v11', href: window.location.href });
-      setOutput('Loaded v11:', { status: 'Ready', busy: false });
+      pushLog('INIT_V12', { href: window.location.href });
+      setOutput('Loaded v12:', { status: 'Ready', busy: false });
 
       window.onerror = function (message, source, lineno, colno, error) {
         busy = false;
@@ -262,7 +262,7 @@
 
       window.addEventListener('unhandledrejection', function (ev) {
         busy = false;
-        const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
+        var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
         pushLog('PROMISE_ERROR', { reason: reason });
         setStatus('Async Error: ' + reason, 'err');
         setOutput('Unhandled Rejection:', { reason: reason });
@@ -271,7 +271,7 @@
       function setBusyState(state, msg) {
         busy = state;
         ['btnLogin', 'btnSignup', 'btnPass', 'btnDiag'].forEach(function (id) {
-          const btn = document.getElementById(id);
+          var btn = document.getElementById(id);
           if (btn) btn.disabled = state;
         });
         if (msg) setStatus(msg);
@@ -291,8 +291,8 @@
 
       function renderSession(user) {
         currentUser = user;
-        const authSec = document.getElementById('authSection');
-        const accSec = document.getElementById('accountSection');
+        var authSec = document.getElementById('authSection');
+        var accSec = document.getElementById('accountSection');
         if (!authSec || !accSec) return;
         if (!user) {
           authSec.style.display = 'grid';
@@ -309,181 +309,167 @@
           '<strong>Updated At:</strong> ' + escapeHtml(user.updated_at || '');
       }
 
-      function xhrRequest(url, method, headers, bodyStr) {
-        return new Promise(function (resolve, reject) {
-          try {
-            const xhr = new XMLHttpRequest();
-            xhr.open(method, url, true);
-            xhr.timeout = 12000;
-            Object.keys(headers || {}).forEach(function (k) {
-              xhr.setRequestHeader(k, headers[k]);
-            });
-            xhr.onload = function () {
-              const rawText = xhr.responseText || '';
-              let parsed = null;
-              try {
-                parsed = rawText ? JSON.parse(rawText) : null;
-              } catch (_) {
-                parsed = rawText;
-              }
-              resolve({
-                ok: xhr.status >= 200 && xhr.status < 300,
-                status: xhr.status,
-                data: parsed,
-                transport: 'xhr'
-              });
-            };
-            xhr.onerror = function () {
-              reject(new Error('XHR network error'));
-            };
-            xhr.ontimeout = function () {
-              reject(new Error('XHR timeout after 12s'));
-            };
-            xhr.send(bodyStr || null);
-          } catch (e) {
-            reject(e);
-          }
-        });
-      }
-
-      async function sbRest(path, options) {
-        const opts = options || {};
-        const method = opts.method || 'GET';
-        const url = SUPABASE_URL + '/rest/v1/' + path;
-        const headers = Object.assign({
-          'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY,
-          'Content-Type': 'application/json'
-        }, opts.headers || {});
-        const bodyStr = opts.body ? String(opts.body) : null;
-
-        pushLog('API_REQ', { method: method, path: path });
-
-        if (typeof fetch === 'function') {
-          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          const timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
-          try {
-            const fetchOpts = {
-              method: method,
-              headers: headers
-            };
-            if (bodyStr !== null) fetchOpts.body = bodyStr;
-            if (controller) fetchOpts.signal = controller.signal;
-
-            const res = await fetch(url, fetchOpts);
-            const rawText = await res.text();
-            let parsed = null;
+      function xhrRequest(url, method, headers, bodyStr, cb) {
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open(method, url, true);
+          xhr.timeout = 12000;
+          Object.keys(headers || {}).forEach(function (k) {
+            xhr.setRequestHeader(k, headers[k]);
+          });
+          xhr.onload = function () {
+            var rawText = xhr.responseText || '';
+            var parsed = null;
             try {
               parsed = rawText ? JSON.parse(rawText) : null;
             } catch (_) {
               parsed = rawText;
             }
-            const out = { ok: res.ok, status: res.status, data: parsed, transport: 'fetch' };
-            pushLog('API_RES', { method: method, status: res.status, ok: res.ok });
-            return out;
-          } catch (fetchErr) {
-            pushLog('FETCH_FALLBACK_XHR', { err: fetchErr && fetchErr.message ? fetchErr.message : String(fetchErr) });
-            const xhrRes = await xhrRequest(url, method, headers, bodyStr);
-            pushLog('API_RES', { method: method, status: xhrRes.status, ok: xhrRes.ok, transport: 'xhr' });
-            return xhrRes;
-          } finally {
-            if (timer) clearTimeout(timer);
-          }
-        }
-
-        const xhrRes = await xhrRequest(url, method, headers, bodyStr);
-        pushLog('API_RES', { method: method, status: xhrRes.status, ok: xhrRes.ok, transport: 'xhr' });
-        return xhrRes;
-      }
-
-      async function fetchAccountByPhone(phone) {
-        const q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=*&limit=1';
-        return await sbRest(q);
-      }
-
-      async function runDbDiagnostic() {
-        pushLog('CLICK_DIAG', { busy: busy });
-        setStatus('DB Check shuru ho raha hai...');
-        setOutput('DB Diagnostic Started:', { busy: busy });
-        if (busy) return;
-
-        setBusyState(true, 'Running DB diagnostic...');
-        try {
-          const probe = await sbRest('portal_accounts?select=*&limit=3');
-          setBusyState(false);
-          setStatus('DB Probe HTTP ' + probe.status, probe.ok ? 'ok' : 'err');
-          setOutput('DB Diagnostic Result:', probe);
-        } catch (err) {
-          setBusyState(false);
-          const msg = err && err.message ? err.message : String(err);
-          pushLog('DIAG_ERR', { msg: msg });
-          setStatus('DB Probe Error: ' + msg, 'err');
-          setOutput('DB Diagnostic Exception:', { message: msg });
+            cb(null, {
+              ok: xhr.status >= 200 && xhr.status < 300,
+              status: xhr.status,
+              data: parsed,
+              transport: 'xhr'
+            });
+          };
+          xhr.onerror = function () {
+            cb(new Error('XHR network error'), null);
+          };
+          xhr.ontimeout = function () {
+            cb(new Error('XHR timeout after 12s'), null);
+          };
+          xhr.send(bodyStr || null);
+        } catch (e) {
+          cb(e, null);
         }
       }
 
-      async function insertAccountWithFallback(baseData) {
-        const candidates = [
-          Object.assign({}, baseData, {
-            referral_code: baseData.phone,
-            referred_by_code: baseData.refPhone || null
-          }),
-          Object.assign({}, baseData),
-          {
-            phone: baseData.phone,
-            full_name: baseData.full_name,
-            password: baseData.password
-          }
-        ];
+      function sbRestCb(path, options, cb) {
+        var opts = options || {};
+        var method = opts.method || 'GET';
+        var url = SUPABASE_URL + '/rest/v1/' + path;
+        var headers = Object.assign({
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        }, opts.headers || {});
+        var bodyStr = opts.body ? String(opts.body) : null;
 
-        let lastRes = null;
-        for (let i = 0; i < candidates.length; i++) {
-          const attemptBody = [candidates[i]];
-          const ins = await sbRest('portal_accounts', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=representation' },
-            body: JSON.stringify(attemptBody)
+        pushLog('API_REQ', { method: method, path: path });
+
+        if (typeof fetch === 'function') {
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (!settled) {
+              settled = true;
+              xhrRequest(url, method, headers, bodyStr, function (err, res) {
+                pushLog('API_RES_TIMEOUT_XHR', { method: method, status: res && res.status });
+                cb(err, res);
+              });
+            }
+          }, 12000);
+
+          fetch(url, {
+            method: method,
+            headers: headers,
+            body: bodyStr !== null ? bodyStr : undefined
+          }).then(function (res) {
+            return res.text().then(function (rawText) {
+              var parsed = null;
+              try {
+                parsed = rawText ? JSON.parse(rawText) : null;
+              } catch (_) {
+                parsed = rawText;
+              }
+              return {
+                ok: res.ok,
+                status: res.status,
+                data: parsed,
+                transport: 'fetch'
+              };
+            });
+          }).then(function (out) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              pushLog('API_RES', { method: method, status: out.status, ok: out.ok, transport: 'fetch' });
+              cb(null, out);
+            }
+          }).catch(function () {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              xhrRequest(url, method, headers, bodyStr, function (err, res) {
+                pushLog('API_RES_XHR', { method: method, status: res && res.status, ok: res && res.ok });
+                cb(err, res);
+              });
+            }
           });
-          lastRes = ins;
-          if (ins.ok) {
-            return { ok: true, data: ins.data, usedPayload: attemptBody[0], attempt: i + 1, rawResponse: ins };
+          return;
+        }
+
+        xhrRequest(url, method, headers, bodyStr, function (err, res) {
+          pushLog('API_RES_XHR', { method: method, status: res && res.status, ok: res && res.ok });
+          cb(err, res);
+        });
+      }
+
+      function insertAccountCandidates(candidates, idx, cb) {
+        if (idx >= candidates.length) {
+          cb(false, null, null, idx);
+          return;
+        }
+        var attemptBody = [candidates[idx]];
+        sbRestCb('portal_accounts', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify(attemptBody)
+        }, function (err, ins) {
+          if (err) {
+            cb(false, { status: 0, error: err.message || String(err) }, attemptBody[0], idx + 1);
+            return;
           }
-          const errStr = JSON.stringify(ins.data || '');
-          const isMissingColumn = ins.status === 400 && (
+          if (ins && ins.ok) {
+            cb(true, ins, attemptBody[0], idx + 1);
+            return;
+          }
+          var errStr = JSON.stringify((ins && ins.data) || '');
+          var isMissingColumn = ins && ins.status === 400 && (
             errStr.indexOf('column') !== -1 ||
             errStr.indexOf('schema cache') !== -1 ||
             errStr.indexOf('PGRST204') !== -1
           );
-          if (!isMissingColumn) {
-            break;
+          if (isMissingColumn) {
+            insertAccountCandidates(candidates, idx + 1, cb);
+          } else {
+            cb(false, ins, attemptBody[0], idx + 1);
           }
-        }
-        return { ok: false, errorRes: lastRes };
+        });
       }
 
-      async function handleSignup() {
+      function handleSignup() {
         pushLog('CLICK_SIGNUP', { busy: busy });
         setStatus('Create Account click capture ho gaya — fields check ho rahe hain...');
-        setOutput('Signup Triggered:', { busy: busy });
+        setOutput('Signup Clicked:', { busy: busy });
 
         if (busy) {
           setStatus('Pichli request chal rahi hai, thora ruken...', 'err');
           return;
         }
 
-        const nameEl = document.getElementById('signupName');
-        const phoneEl = document.getElementById('signupPhone');
-        const passEl = document.getElementById('signupPassword');
-        const refEl = document.getElementById('signupRef');
+        var nameEl = document.getElementById('signupName');
+        var phoneEl = document.getElementById('signupPhone');
+        var passEl = document.getElementById('signupPassword');
+        var refEl = document.getElementById('signupRef');
 
-        const fullName = nameEl ? nameEl.value.trim() : '';
-        const phone = normalizePhone(phoneEl ? phoneEl.value : '');
-        const password = passEl ? passEl.value : '';
-        const refRaw = refEl ? refEl.value.trim() : '';
-        const refPhone = normalizePhone(refRaw);
+        var fullName = nameEl ? nameEl.value.trim() : '';
+        var phone = normalizePhone(phoneEl ? phoneEl.value : '');
+        var password = passEl ? passEl.value : '';
+        var refRaw = refEl ? refEl.value.trim() : '';
+        var refPhone = normalizePhone(refRaw);
 
         if (!fullName || !phone || !password) {
-          const valErr = {
+          var valErr = {
             fullNameMissing: !fullName,
             phoneMissing: !phone,
             passwordMissing: !password
@@ -501,8 +487,15 @@
         }
 
         setBusyState(true, 'Database mein account check ho raha hai...');
-        try {
-          const existing = await fetchAccountByPhone(phone);
+        var q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=*&limit=1';
+        sbRestCb(q, { method: 'GET' }, function (err, existing) {
+          if (err || !existing) {
+            setBusyState(false);
+            var m1 = err && err.message ? err.message : 'Network error';
+            setStatus('Account check fail hua: ' + m1, 'err');
+            setOutput('Signup Check Error:', { message: m1 });
+            return;
+          }
           if (!existing.ok) {
             setBusyState(false);
             setStatus('Account check fail hua (HTTP ' + existing.status + ')', 'err');
@@ -517,45 +510,49 @@
           }
 
           setBusyState(true, 'Naya account database mein save ho raha hai...');
-          const insResult = await insertAccountWithFallback({
+          var baseData = {
             phone: phone,
             full_name: fullName,
             password: password,
-            refPhone: refPhone,
             updated_at: new Date().toISOString()
-          });
+          };
+          var candidates = [
+            Object.assign({}, baseData, {
+              referral_code: phone,
+              referred_by_code: refPhone || null
+            }),
+            Object.assign({}, baseData),
+            {
+              phone: phone,
+              full_name: fullName,
+              password: password
+            }
+          ];
 
-          if (!insResult.ok) {
-            const errInfo = insResult.errorRes || {};
+          insertAccountCandidates(candidates, 0, function (ok, rawRes, usedPayload, attempt) {
+            if (!ok) {
+              setBusyState(false);
+              setStatus('Account create nahi ho saka (HTTP ' + ((rawRes && rawRes.status) || 'ERR') + ')', 'err');
+              setOutput('Signup Insert Error:', rawRes || {});
+              return;
+            }
+            var created = (rawRes && Array.isArray(rawRes.data) && rawRes.data.length > 0)
+              ? rawRes.data[0]
+              : usedPayload;
+            try { localStorage.setItem(SESSION_KEY, phone); } catch (_) {}
+            renderSession(created);
             setBusyState(false);
-            setStatus('Account create nahi ho saka (HTTP ' + (errInfo.status || 'ERR') + ')', 'err');
-            setOutput('Signup Insert Error:', errInfo);
-            return;
-          }
-
-          const created = Array.isArray(insResult.data) && insResult.data.length > 0
-            ? insResult.data[0]
-            : insResult.usedPayload;
-
-          try { localStorage.setItem(SESSION_KEY, phone); } catch (_) {}
-          renderSession(created);
-          setBusyState(false);
-          setStatus('Account ban gaya aur password save ho gaya!', 'ok');
-          setOutput('Signup Success:', {
-            attempt: insResult.attempt,
-            account: created,
-            rawResponse: insResult.rawResponse
+            setStatus('Account ban gaya aur password save ho gaya!', 'ok');
+            setOutput('Signup Success:', {
+              attempt: attempt,
+              account: created,
+              rawResponse: rawRes
+            });
           });
-        } catch (err) {
-          setBusyState(false);
-          const msg = err && err.message ? err.message : String(err);
-          pushLog('SIGNUP_EXCEPTION', { msg: msg });
-          setStatus('Network / Timeout error: ' + msg, 'err');
-          setOutput('Signup Exception:', { message: msg });
-        }
+        });
       }
 
-      async function handleLogin() {
+      function handleLogin() {
         pushLog('CLICK_LOGIN', { busy: busy });
         setStatus('Login click capture ho gaya — credentials check ho rahe hain...');
         if (busy) {
@@ -563,10 +560,10 @@
           return;
         }
 
-        const phoneEl = document.getElementById('loginPhone');
-        const passEl = document.getElementById('loginPassword');
-        const phone = normalizePhone(phoneEl ? phoneEl.value : '');
-        const password = passEl ? passEl.value : '';
+        var phoneEl = document.getElementById('loginPhone');
+        var passEl = document.getElementById('loginPassword');
+        var phone = normalizePhone(phoneEl ? phoneEl.value : '');
+        var password = passEl ? passEl.value : '';
 
         if (!phone || !password) {
           setStatus('Phone number aur password dono likhein', 'err');
@@ -575,8 +572,14 @@
         }
 
         setBusyState(true, 'Login verify ho raha hai...');
-        try {
-          const res = await fetchAccountByPhone(phone);
+        var q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=*&limit=1';
+        sbRestCb(q, { method: 'GET' }, function (err, res) {
+          if (err || !res) {
+            setBusyState(false);
+            setStatus('Login fail hua: ' + (err && err.message ? err.message : 'Network error'), 'err');
+            setOutput('Login Query Error:', { error: err && err.message ? err.message : String(err) });
+            return;
+          }
           if (!res.ok) {
             setBusyState(false);
             setStatus('Login fail hua (HTTP ' + res.status + ')', 'err');
@@ -584,7 +587,7 @@
             return;
           }
 
-          const rows = Array.isArray(res.data) ? res.data : [];
+          var rows = Array.isArray(res.data) ? res.data : [];
           if (rows.length === 0) {
             setBusyState(false);
             setStatus('Is phone number ka account nahi mila', 'err');
@@ -592,7 +595,7 @@
             return;
           }
 
-          const acc = rows[0];
+          var acc = rows[0];
           if (String(acc.password || '') !== password) {
             setBusyState(false);
             setStatus('Password galat hai', 'err');
@@ -605,55 +608,58 @@
           setBusyState(false);
           setStatus('Login kamyab ho gaya!', 'ok');
           setOutput('Login Success:', acc);
-        } catch (err) {
-          setBusyState(false);
-          const msg = err && err.message ? err.message : String(err);
-          pushLog('LOGIN_EXCEPTION', { msg: msg });
-          setStatus('Network / Timeout error: ' + msg, 'err');
-          setOutput('Login Exception:', { message: msg });
-        }
+        });
       }
 
-      async function handlePasswordUpdate() {
-        if (busy || !currentUser) return;
+      function runDbDiagnostic() {
+        pushLog('CLICK_DIAG', { busy: busy });
+        setStatus('DB Check shuru ho raha hai...');
+        setOutput('DB Diagnostic Started:', { busy: busy });
+        if (busy) return;
 
-        const nextPass = document.getElementById('newPassInput').value;
+        setBusyState(true, 'Running DB diagnostic...');
+        sbRestCb('portal_accounts?select=*&limit=3', { method: 'GET' }, function (err, probe) {
+          setBusyState(false);
+          if (err || !probe) {
+            setStatus('DB Probe Error: ' + (err && err.message ? err.message : 'Network error'), 'err');
+            setOutput('DB Diagnostic Exception:', { error: err && err.message ? err.message : String(err) });
+            return;
+          }
+          setStatus('DB Probe HTTP ' + probe.status, probe.ok ? 'ok' : 'err');
+          setOutput('DB Diagnostic Result:', probe);
+        });
+      }
+
+      function handlePasswordUpdate() {
+        if (busy || !currentUser) return;
+        var nextPass = document.getElementById('newPassInput').value;
         if (!nextPass || nextPass.length < 4) {
           setStatus('Naya password kam az kam 4 characters ka hona chahiye', 'err');
           return;
         }
 
         setBusyState(true, 'Naya password database mein save ho raha hai...');
-        try {
-          const path = 'portal_accounts?phone=eq.' + encodeURIComponent(currentUser.phone);
-          const upd = await sbRest(path, {
-            method: 'PATCH',
-            headers: { 'Prefer': 'return=representation' },
-            body: JSON.stringify({
-              password: nextPass,
-              updated_at: new Date().toISOString()
-            })
-          });
-
-          if (!upd.ok) {
-            setBusyState(false);
-            setStatus('Password update nahi ho saka (HTTP ' + upd.status + ')', 'err');
-            setOutput('Password Update Error:', upd);
+        var path = 'portal_accounts?phone=eq.' + encodeURIComponent(currentUser.phone);
+        sbRestCb(path, {
+          method: 'PATCH',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify({
+            password: nextPass,
+            updated_at: new Date().toISOString()
+          })
+        }, function (err, upd) {
+          setBusyState(false);
+          if (err || !upd || !upd.ok) {
+            setStatus('Password update nahi ho saka (HTTP ' + ((upd && upd.status) || 'ERR') + ')', 'err');
+            setOutput('Password Update Error:', upd || { error: err && err.message });
             return;
           }
-
-          const updatedRow = Array.isArray(upd.data) ? upd.data[0] : Object.assign({}, currentUser, { password: nextPass });
+          var updatedRow = Array.isArray(upd.data) ? upd.data[0] : Object.assign({}, currentUser, { password: nextPass });
           document.getElementById('newPassInput').value = '';
           renderSession(updatedRow);
-          setBusyState(false);
           setStatus('Naya password database mein save ho gaya!', 'ok');
           setOutput('Password Updated:', updatedRow);
-        } catch (err) {
-          setBusyState(false);
-          const msg = err && err.message ? err.message : String(err);
-          setStatus('Network / Timeout error: ' + msg, 'err');
-          setOutput('Password Exception:', { message: msg });
-        }
+        });
       }
 
       function handleLogout() {
@@ -663,45 +669,36 @@
         setOutput('Session cleared.', {});
       }
 
-      window.__s4 = {
-        login: handleLogin,
-        signup: handleSignup,
-        diag: runDbDiagnostic,
-        pass: handlePasswordUpdate,
-        logout: handleLogout
-      };
+      function attachTap(id, fn) {
+        var btn = document.getElementById(id);
+        if (!btn) return;
+        btn.addEventListener('click', function (ev) {
+          if (ev) ev.preventDefault();
+          fn();
+        });
+      }
 
-      document.addEventListener('click', function (ev) {
-        const target = ev && ev.target ? ev.target.closest('button') : null;
-        if (!target || !target.id) return;
-        pushLog('DOC_CAPTURE_CLICK', { id: target.id });
-      }, true);
+      attachTap('btnLogin', handleLogin);
+      attachTap('btnSignup', handleSignup);
+      attachTap('btnDiag', runDbDiagnostic);
+      attachTap('btnPass', handlePasswordUpdate);
+      attachTap('btnLogout', handleLogout);
 
-      (async function initOnce() {
-        let savedPhone = '';
-        try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
-        if (!savedPhone) {
-          setStatus('Ready (v11 loaded)');
-          return;
-        }
-
+      var savedPhone = '';
+      try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
+      if (savedPhone) {
         setBusyState(true, 'Purana session restore ho raha hai...');
-        try {
-          const res = await fetchAccountByPhone(normalizePhone(savedPhone));
-          if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+        sbRestCb('portal_accounts?phone=eq.' + encodeURIComponent(normalizePhone(savedPhone)) + '&select=*&limit=1', { method: 'GET' }, function (err, res) {
+          setBusyState(false);
+          if (!err && res && res.ok && Array.isArray(res.data) && res.data.length > 0) {
             renderSession(res.data[0]);
-            setBusyState(false);
             setStatus('Session restore ho gaya!', 'ok');
             setOutput('Restored Account:', res.data[0]);
           } else {
-            setBusyState(false);
-            setStatus('Ready (v11 loaded)');
+            setStatus('Ready (v12 loaded)');
           }
-        } catch (_) {
-          setBusyState(false);
-          setStatus('Ready (v11 loaded)');
-        }
-      })();
+        });
+      }
     })();
   </script>
 </body>
