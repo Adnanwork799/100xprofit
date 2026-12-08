@@ -1704,6 +1704,54 @@
       { id: 16, name: "PLAN 16", investment: 420786, daily: 105280, total: 4737600, days: 45 }
     ];
 
+    function resolveCanonicalPlan(planObj) {
+      if (!planObj || typeof planObj !== "object") return null;
+      const pid = Number(planObj.planId);
+      if (Number.isInteger(pid) && pid >= 1 && pid <= plansList.length) {
+        const byId = plansList.find(p => p.id === pid);
+        if (byId) return byId;
+      }
+      const rawName = String(planObj.planName || planObj.name || "").trim().toUpperCase();
+      if (rawName) {
+        const byExactName = plansList.find(p => p.name.toUpperCase() === rawName);
+        if (byExactName) return byExactName;
+        const m = rawName.match(/\bPLAN\s*(\d+)\b/);
+        if (m) {
+          const num = Number(m[1]);
+          const byNum = plansList.find(p => p.id === num);
+          if (byNum) return byNum;
+        }
+      }
+      const inv = Number(planObj.investment);
+      if (inv > 0) {
+        const byInv = plansList.find(p => Number(p.investment) === inv);
+        if (byInv) return byInv;
+      }
+      return null;
+    }
+
+    function normalizePlanEntry(planObj) {
+      if (!planObj || typeof planObj !== "object") return planObj;
+      const canon = resolveCanonicalPlan(planObj);
+      if (canon) {
+        return {
+          ...planObj,
+          planId: canon.id,
+          planName: canon.name,
+          investment: canon.investment,
+          dailyProfit: canon.daily,
+          totalReturn: canon.total,
+          days: canon.days
+        };
+      }
+      return planObj;
+    }
+
+    function normalizeActivePlansList(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr.map(normalizePlanEntry);
+    }
+
     const depositAccounts = {
       EasyPaisa: { label: "EasyPaisa Deposit Account", number: "03429668219", holder: "Mumtaz bibi" },
       JazzCash: { label: "JazzCash Deposit Account", number: "03215392614", holder: "Mumtaz bibi" }
@@ -1796,7 +1844,7 @@
               totalWithdraw: Number(chosenState.totalWithdraw) || 0,
               planBonusEarned: Number(chosenState.planBonusEarned) || 0,
               referralEarnings: Number(chosenState.referralEarnings) || 0,
-              activePlans: Array.isArray(chosenState.activePlans) ? chosenState.activePlans : [],
+              activePlans: normalizeActivePlansList(chosenState.activePlans),
               deposits: Array.isArray(chosenState.deposits) ? chosenState.deposits : [],
               withdrawals: Array.isArray(chosenState.withdrawals) ? chosenState.withdrawals : [],
               transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
@@ -1821,7 +1869,7 @@
           appState.totalWithdraw = Number(st.totalWithdraw) || 0;
           appState.planBonusEarned = Number(st.planBonusEarned) || 0;
           appState.referralEarnings = Number(st.referralEarnings) || 0;
-          appState.activePlans = Array.isArray(st.activePlans) ? st.activePlans : [];
+          appState.activePlans = normalizeActivePlansList(st.activePlans);
           appState.deposits = Array.isArray(st.deposits) ? st.deposits : [];
           appState.withdrawals = Array.isArray(st.withdrawals) ? st.withdrawals : [];
           appState.transactions = Array.isArray(st.transactions) ? st.transactions : [];
@@ -2747,7 +2795,6 @@
 
     function matchPlanExact(titleText, amt) {
       const upperTitle = String(titleText || "").toUpperCase();
-      // Match explicit "PLAN <number>" word/boundary first
       const planMatch = upperTitle.match(/\bPLAN\s*(\d+)\b/);
       if (planMatch) {
         const pid = Number(planMatch[1]);
@@ -2769,7 +2816,7 @@
       const matchedPlan = matchPlanExact(target.title, amt);
       if (matchedPlan) {
         const now = Date.now();
-        u.state.activePlans = Array.isArray(u.state.activePlans) ? u.state.activePlans : [];
+        u.state.activePlans = normalizeActivePlansList(u.state.activePlans);
         u.state.activePlans.unshift({
           id: "act_" + now + "_" + Math.floor(Math.random() * 1000),
           planId: matchedPlan.id,
@@ -2917,7 +2964,7 @@
       appState.totalWithdraw = Number(st.totalWithdraw) || 0;
       appState.planBonusEarned = Number(st.planBonusEarned) || 0;
       appState.referralEarnings = Number(st.referralEarnings) || 0;
-      appState.activePlans = Array.isArray(st.activePlans) ? st.activePlans : [];
+      appState.activePlans = normalizeActivePlansList(st.activePlans);
       appState.deposits = Array.isArray(st.deposits) ? st.deposits : [];
       appState.withdrawals = Array.isArray(st.withdrawals) ? st.withdrawals : [];
       appState.transactions = Array.isArray(st.transactions) ? st.transactions : [];
@@ -2984,13 +3031,13 @@
       const now = Date.now();
       let creditedAny = false;
 
+      appState.activePlans = normalizeActivePlansList(appState.activePlans);
       appState.activePlans.forEach(plan => {
         if (plan.status !== "Active") return;
         const maxDays = Number(plan.days) || 45;
         const completed = Number(plan.daysCompleted) || 0;
         if (completed >= maxDays) { plan.status = "Completed"; return; }
 
-        // Ensure dailyProfit always reflects exact plan definition from plansList if available
         const defPlan = plansList.find(p => p.id === Number(plan.planId) || p.name === plan.planName);
         const dailyRate = defPlan ? Number(defPlan.daily) : (Number(plan.dailyProfit) || 0);
         if (defPlan && Number(plan.dailyProfit) !== dailyRate) {
@@ -3041,7 +3088,8 @@
       const listEl = document.getElementById("activePlansList");
       const badgeEl = document.getElementById("activePlansCountBadge");
       if (!listEl) return;
-      const plans = appState.activePlans || [];
+      const plans = normalizeActivePlansList(appState.activePlans || []);
+      appState.activePlans = plans;
       badgeEl.textContent = `${plans.length} Active`;
       if (!plans.length) {
         listEl.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No active plan yet. Select a plan from Plans to get started.</div>`;
@@ -3050,7 +3098,7 @@
       const now = Date.now();
       listEl.innerHTML = "";
       plans.forEach(plan => {
-        const defPlan = plansList.find(p => p.id === Number(plan.planId) || p.name === plan.planName);
+        const defPlan = resolveCanonicalPlan(plan);
         const exactDaily = defPlan ? Number(defPlan.daily) : Number(plan.dailyProfit || 0);
         const exactName = defPlan ? defPlan.name : (plan.planName || "PLAN");
         const exactDays = defPlan ? Number(defPlan.days) : (Number(plan.days) || 45);
@@ -3538,7 +3586,7 @@
       uState.totalDeposit = (Number(uState.totalDeposit) || 0) + amt;
       if (matchedPlan) {
         const now = Date.now();
-        uState.activePlans = Array.isArray(uState.activePlans) ? uState.activePlans : [];
+        uState.activePlans = normalizeActivePlansList(uState.activePlans);
         uState.activePlans.unshift({
           id: "act_" + now + "_" + Math.floor(Math.random() * 1000),
           planId: matchedPlan.id,
