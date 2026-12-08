@@ -1232,6 +1232,23 @@
     </div>
   </div>
 
+  <div id="adminRequestAlertModal" style="display:none;position:fixed;inset:0;z-index:110;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+    <div style="width:100%;max-width:400px;background:#0e1730;border:1.5px solid rgba(56,189,248,0.45);border-radius:22px;padding:18px;color:#f8fafc;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="adminAlertBadge" style="font-size:0.72rem;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.2);color:#34d399;text-transform:uppercase;">Admin Alert</span>
+          <span style="font-weight:900;font-size:0.98rem;" id="adminAlertTitle">New Request</span>
+        </div>
+        <button type="button" onclick="closeAdminRequestAlert()" style="background:rgba(148,163,184,0.14);border:none;color:#f8fafc;width:30px;height:30px;border-radius:10px;cursor:pointer;font-weight:800;">✕</button>
+      </div>
+      <div id="adminAlertBody" style="font-size:0.84rem;line-height:1.55;color:#cbd5e1;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.16);border-radius:14px;padding:12px;margin-bottom:14px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button type="button" onclick="closeAdminRequestAlert()" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.25);background:rgba(30,41,59,0.8);color:#e2e8f0;font-weight:800;font-size:0.82rem;cursor:pointer;">Dismiss</button>
+        <button type="button" id="adminAlertGoBtn" onclick="openAdminFromRequestAlert()" style="padding:10px 12px;border-radius:12px;border:none;background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;">Open Admin</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <button class="top-btn" type="button" onclick="openDrawer()" aria-label="Open Menu">
@@ -1814,6 +1831,40 @@
       return getRegisteredAccounts().find(u => u.phone === phone) || null;
     }
 
+    function resetWorkspaceForFreshSession() {
+      lockedPlanName = "";
+      pendingRechargeInfo = null;
+      proofScreenshotData = "";
+      proofScreenshotName = "";
+      isMasked = false;
+      const recAmt = document.getElementById("rechargeAmount");
+      if (recAmt) { recAmt.readOnly = false; recAmt.value = ""; }
+      const selBanner = document.getElementById("selectedPlanBanner");
+      if (selBanner) selBanner.style.display = "none";
+      const presetGrid = document.getElementById("rechargePresetGrid");
+      if (presetGrid) presetGrid.style.display = "grid";
+      const proofPanel = document.getElementById("depositProofPanel");
+      if (proofPanel) proofPanel.style.display = "none";
+      const trxInp = document.getElementById("trxIdInput");
+      if (trxInp) trxInp.value = "";
+      const scrInp = document.getElementById("paymentScreenshotInput");
+      if (scrInp) scrInp.value = "";
+      const scrWrap = document.getElementById("screenshotPreviewWrap");
+      if (scrWrap) scrWrap.style.display = "none";
+      const wAmt = document.getElementById("withdrawAmount");
+      if (wAmt) wAmt.value = "";
+      const wNum = document.getElementById("walletNumber");
+      if (wNum) wNum.value = "";
+      const wHol = document.getElementById("walletHolder");
+      if (wHol) wHol.value = "";
+      const fn = document.getElementById("firstName");
+      if (fn) fn.value = "";
+      const ln = document.getElementById("lastName");
+      if (ln) ln.value = "";
+      const ct = document.getElementById("cityInput");
+      if (ct) ct.value = "";
+    }
+
     function setAuthMode(mode) {
       const isSignup = mode !== "login";
       document.getElementById("authLoginForm").style.display = isSignup ? "none" : "block";
@@ -1833,23 +1884,26 @@
 
       const accounts = getRegisteredAccounts();
       const existingIdx = accounts.findIndex(u => u.phone === phone);
+      const freshState = {
+        balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
+        activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: []
+      };
       const userObj = {
         fullName,
         phone,
         password,
         createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
-        state: existingIdx >= 0 && accounts[existingIdx].state ? accounts[existingIdx].state : {
-          balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
-          activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: []
-        }
+        state: existingIdx >= 0 ? freshState : freshState
       };
 
       if (existingIdx >= 0) accounts[existingIdx] = userObj;
       else accounts.unshift(userObj);
 
+      resetWorkspaceForFreshSession();
       saveRegisteredAccounts(accounts);
       localStorage.setItem(CURRENT_USER_KEY, phone);
       loadUserStateIntoApp(userObj);
+      switchTab("home");
       document.getElementById("authGateOverlay").style.display = "none";
       showToast(`Account created for ${fullName}`);
     }
@@ -1875,8 +1929,10 @@
       if (!acc) { showToast("Account not found or password incorrect"); return; }
       if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
 
+      resetWorkspaceForFreshSession();
       localStorage.setItem(CURRENT_USER_KEY, acc.phone);
       loadUserStateIntoApp(acc);
+      switchTab("home");
       document.getElementById("authGateOverlay").style.display = "none";
       showToast(`Logged in as ${acc.fullName}`);
     }
@@ -1952,6 +2008,67 @@
     let adminMemberFilter = "all";
     let adminMemberSearch = "";
     let selectedAdminUserPhone = "";
+    let pendingAdminAlertTargetTab = "deposits";
+    const seenAdminAlertIds = new Set();
+
+    function triggerAdminRequestPopup(kind, userName, userPhone, amount, detailsText, targetTab) {
+      if (!isAdminAccountLoggedIn()) return;
+      pendingAdminAlertTargetTab = targetTab || (kind === "Withdraw" ? "withdrawals" : "deposits");
+      const modal = document.getElementById("adminRequestAlertModal");
+      const badge = document.getElementById("adminAlertBadge");
+      const title = document.getElementById("adminAlertTitle");
+      const body = document.getElementById("adminAlertBody");
+      if (!modal || !badge || !title || !body) return;
+
+      const isWd = kind === "Withdraw";
+      badge.textContent = isWd ? "Withdraw Alert" : "Deposit Alert";
+      badge.style.background = isWd ? "rgba(244,63,94,0.2)" : "rgba(16,185,129,0.2)";
+      badge.style.color = isWd ? "#fb7185" : "#34d399";
+      title.textContent = `New ${kind} Request!`;
+      body.innerHTML = `
+        <div><strong>Member:</strong> ${userName || "Member"} (${userPhone || "—"})</div>
+        <div><strong>Amount:</strong> PKR ${Number(amount || 0).toLocaleString()}</div>
+        <div><strong>Details:</strong> ${detailsText || "—"}</div>
+      `;
+      modal.style.display = "flex";
+    }
+
+    function closeAdminRequestAlert() {
+      const modal = document.getElementById("adminRequestAlertModal");
+      if (modal) modal.style.display = "none";
+    }
+
+    function openAdminFromRequestAlert() {
+      closeAdminRequestAlert();
+      adminTwoStepUnlocked = true;
+      switchTab("admin");
+      setAdminSectionTab(pendingAdminAlertTargetTab);
+    }
+
+    function scanNewPendingAdminRequests() {
+      if (!isAdminAccountLoggedIn()) return;
+      const modal = document.getElementById("adminRequestAlertModal");
+      if (modal && modal.style.display === "flex") return;
+
+      const accounts = getRegisteredAccounts();
+      for (const u of accounts) {
+        const st = u.state || {};
+        (st.deposits || []).forEach((d, idx) => {
+          const reqId = `dep_${u.phone}_${idx}_${d.time || ""}_${d.amount || ""}`;
+          if (String(d.status || "").toLowerCase().includes("pending") && !seenAdminAlertIds.has(reqId)) {
+            seenAdminAlertIds.add(reqId);
+            triggerAdminRequestPopup("Deposit", u.fullName, u.phone, d.amount, d.title, "deposits");
+          }
+        });
+        (st.withdrawals || []).forEach((w, idx) => {
+          const reqId = `wd_${u.phone}_${idx}_${w.time || ""}_${w.amount || ""}`;
+          if (String(w.status || "").toLowerCase().includes("pending") && !seenAdminAlertIds.has(reqId)) {
+            seenAdminAlertIds.add(reqId);
+            triggerAdminRequestPopup("Withdraw", u.fullName, u.phone, w.amount, w.title, "withdrawals");
+          }
+        });
+      }
+    }
 
     function isAdminAccountLoggedIn() {
       const cur = getCurrentUser();
@@ -2557,9 +2674,9 @@
             </div>
             <span class="status-pill">+PKR ${Number(plan.dailyProfit).toLocaleString()}/day</span>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;padding-top:4px;border-top:1px solid rgba(148,163,184,0.14);">
-            <span class="label-muted">Next 24h Cycle:</span>
-            <strong style="color:#38bdf8;font-variant-numeric:tabular-nums;">${plan.status === "Completed" ? "Completed" : formatCountdown(remMs)}</strong>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.78rem;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
+            <span class="label-muted">Next Profit: <strong style="color:#38bdf8;font-variant-numeric:tabular-nums;">${plan.status === "Completed" ? "Completed" : formatCountdown(remMs)}</strong></span>
+            <span style="font-weight:800;color:#10b981;font-variant-numeric:tabular-nums;">+${Number(plan.dailyProfit || 0).toLocaleString()} PKR</span>
           </div>
         `;
         listEl.appendChild(item);
@@ -2686,6 +2803,12 @@
       document.getElementById("screenshotPreviewWrap").style.display = "none";
       document.getElementById("depositProofPanel").style.display = "none";
       pendingRechargeInfo = null;
+      const curU = getCurrentUser();
+      if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
+        const reqId = `dep_${curU.phone}_0_${entry.time}_${entry.amount}`;
+        seenAdminAlertIds.add(reqId);
+        triggerAdminRequestPopup("Deposit", curU.fullName, curU.phone, entry.amount, entry.title, "deposits");
+      }
       showToast("Proof submitted for Admin activation");
     }
 
@@ -2707,6 +2830,12 @@
       appState.withdrawals.unshift(entry);
       appState.transactions.unshift(entry);
       syncAllUIAndPersist();
+      const curU = getCurrentUser();
+      if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
+        const reqId = `wd_${curU.phone}_0_${entry.time}_${entry.amount}`;
+        seenAdminAlertIds.add(reqId);
+        triggerAdminRequestPopup("Withdraw", curU.fullName, curU.phone, entry.amount, entry.title, "withdrawals");
+      }
       showToast("Withdrawal request submitted");
     }
 
@@ -3081,6 +3210,7 @@
     setInterval(() => {
       processPlanCycles();
       renderActivePlansSection();
+      scanNewPendingAdminRequests();
     }, 1000);
   </script>
 </body>
