@@ -1683,6 +1683,14 @@
       </button>
     </nav>
 
+        <div id="requestSubmittedModal" style="display:none;position:fixed;inset:0;z-index:115;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+      <div style="width:100%;max-width:360px;background:#0e1730;border:1.5px solid rgba(16,185,129,0.5);border-radius:22px;padding:20px;color:#f8fafc;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
+        <div style="font-weight:900;font-size:1.05rem;color:#34d399;margin-bottom:8px;">Your request submitted</div>
+        <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:16px;">Moved to History and sent to Admin Panel.</div>
+        <button type="button" onclick="closeRequestSubmittedPopup()" style="width:100%;padding:11px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff;font-weight:800;font-size:0.88rem;cursor:pointer;">OK</button>
+      </div>
+    </div>
+
     <div class="toast" id="toastBox"></div>
   </div>
 
@@ -2907,6 +2915,17 @@
 
     function selectPlanAmount(amount, planName) {
       lockedPlanName = planName;
+      pendingRechargeInfo = null;
+      proofScreenshotData = "";
+      proofScreenshotName = "";
+      const trxInp = document.getElementById("trxIdInput");
+      if (trxInp) trxInp.value = "";
+      const scrInp = document.getElementById("paymentScreenshotInput");
+      if (scrInp) scrInp.value = "";
+      const scrWrap = document.getElementById("screenshotPreviewWrap");
+      if (scrWrap) scrWrap.style.display = "none";
+      const proofPanel = document.getElementById("depositProofPanel");
+      if (proofPanel) proofPanel.style.display = "none";
       const inp = document.getElementById("rechargeAmount");
       inp.value = amount;
       inp.readOnly = true;
@@ -3048,12 +3067,9 @@
         pendingRechargeInfo = null;
         clearSelectedPlan();
 
-        if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
-          const reqId = `dep_${curU.phone}_${entry.trxId}_${entry.amount}`;
-          seenAdminAlertIds.add(reqId);
-          triggerAdminRequestPopup("Deposit", curU.fullName, curU.phone, entry.amount, entry.title, "deposits");
-        }
-        showToast("Proof submitted for Admin activation");
+        const subModal = document.getElementById("requestSubmittedModal");
+        if (subModal) subModal.style.display = "flex";
+        showToast("Your request submitted");
       } finally {
         setTimeout(() => {
           depositProofLock = false;
@@ -3167,6 +3183,20 @@
         showToast("Withdrawal request submitted");
       } finally {
         setTimeout(() => { withdrawBtnLock = false; }, 800);
+      }
+    }
+
+    function closeRequestSubmittedPopup() {
+      const subModal = document.getElementById("requestSubmittedModal");
+      if (subModal) subModal.style.display = "none";
+      const curU = getCurrentUser();
+      if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
+        const latestDep = (appState.deposits && appState.deposits[0]) || null;
+        if (latestDep) {
+          const reqId = `dep_${curU.phone}_${latestDep.trxId || 0}_${latestDep.amount || ""}`;
+          seenAdminAlertIds.add(reqId);
+          triggerAdminRequestPopup("Deposit", curU.fullName, curU.phone, latestDep.amount, latestDep.title, "deposits");
+        }
       }
     }
 
@@ -3430,6 +3460,17 @@
     }
 
     function setAmount(inputId, val) {
+      pendingRechargeInfo = null;
+      proofScreenshotData = "";
+      proofScreenshotName = "";
+      const trxInp = document.getElementById("trxIdInput");
+      if (trxInp) trxInp.value = "";
+      const scrInp = document.getElementById("paymentScreenshotInput");
+      if (scrInp) scrInp.value = "";
+      const scrWrap = document.getElementById("screenshotPreviewWrap");
+      if (scrWrap) scrWrap.style.display = "none";
+      const proofPanel = document.getElementById("depositProofPanel");
+      if (proofPanel) proofPanel.style.display = "none";
       document.getElementById(inputId).value = val;
     }
 
