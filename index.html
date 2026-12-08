@@ -2912,19 +2912,19 @@
       const amt = Number(rawVal);
       const avail = Number(appState.balance) || 0;
       if (!Number.isFinite(amt) || amt <= 0) {
-        setWithdrawError("براہ کرم درست رقم درج کریں۔");
+        setWithdrawError("Please enter a valid withdrawal amount.");
         return false;
       }
       if (amt > avail) {
-        setWithdrawError(`آپ کا اویلیبل بیلنس صرف PKR ${avail.toFixed(2)} ہے، PKR ${amt.toLocaleString()} کا ود ڈرا نہیں ہو سکتا۔`);
+        setWithdrawError(`Insufficient balance: Available balance is PKR ${avail.toFixed(2)}, cannot withdraw PKR ${amt.toLocaleString()}.`);
         return false;
       }
       if (amt < 50) {
-        setWithdrawError("کم از کم ود ڈرا رقم PKR 50 ہے۔");
+        setWithdrawError("Minimum withdrawal amount is PKR 50.");
         return false;
       }
       if (amt > 50000) {
-        setWithdrawError("زیادہ سے زیادہ ود ڈرا حد PKR 50,000 ہے۔");
+        setWithdrawError("Maximum withdrawal limit is PKR 50,000.");
         return false;
       }
       setWithdrawError("");
@@ -2938,18 +2938,18 @@
       const avail = Number(appState.balance) || 0;
 
       if (!amt || amt <= 0) {
-        setWithdrawError("براہ کرم ود ڈرا کی رقم درج کریں۔");
+        setWithdrawError("Please enter a valid withdrawal amount.");
         showToast("Enter valid withdrawal amount");
         return;
       }
       if (amt > avail) {
-        const errMsg = `آپ کا بیلنس اتنا ہے ہی نہیں (Available: PKR ${avail.toFixed(2)})`;
+        const errMsg = `Insufficient balance (Available: PKR ${avail.toFixed(2)})`;
         setWithdrawError(errMsg);
         showToast(errMsg);
         return;
       }
       if (amt < 50 || amt > 50000) {
-        const limMsg = "ود ڈرا رقم PKR 50 سے PKR 50,000 کے درمیان ہونی چاہیے";
+        const limMsg = "Withdrawal amount must be between PKR 50 and PKR 50,000";
         setWithdrawError(limMsg);
         showToast(limMsg);
         return;
