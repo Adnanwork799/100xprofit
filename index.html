@@ -1785,27 +1785,38 @@
           if (!row || !row.phone) return;
           const existing = byPhone.get(row.phone);
           const remoteState = (row.state_json && typeof row.state_json === "object") ? row.state_json : {};
+          const existingState = (existing && existing.state && typeof existing.state === "object") ? existing.state : {};
+
+          const remoteTs = Date.parse(row.updated_at || remoteState.updatedAt || 0) || 0;
+          const localTs = Date.parse(existingState.updatedAt || (existing && existing.updatedAt) || 0) || 0;
+
+          // Keep local state if local is strictly newer (e.g., admin just rejected a withdrawal or credited referral)
+          const useLocalState = existing && localTs > remoteTs + 1500;
+          const chosenState = useLocalState ? existingState : remoteState;
+
           const mergedObj = {
-            fullName: row.full_name || (existing && existing.fullName) || "Member",
+            fullName: useLocalState ? (existing.fullName || row.full_name || "Member") : (row.full_name || (existing && existing.fullName) || "Member"),
             phone: row.phone,
             password: row.password || (existing && existing.password) || "",
             referralCode: row.referral_code || (existing && existing.referralCode) || "",
             referredByCode: row.referred_by_code || (existing && existing.referredByCode) || null,
-            profilePhoto: row.profile_photo || remoteState.profilePhoto || (existing && existing.profilePhoto) || "",
+            profilePhoto: row.profile_photo || chosenState.profilePhoto || (existing && existing.profilePhoto) || "",
             createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
-            isBlocked: Boolean(remoteState.isBlocked || (existing && existing.isBlocked)),
+            isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
             state: {
-              balance: Number(remoteState.balance) || 0,
-              totalDeposit: Number(remoteState.totalDeposit) || 0,
-              totalWithdraw: Number(remoteState.totalWithdraw) || 0,
-              planBonusEarned: Number(remoteState.planBonusEarned) || 0,
-              referralEarnings: Number(remoteState.referralEarnings) || 0,
-              activePlans: Array.isArray(remoteState.activePlans) ? remoteState.activePlans : [],
-              deposits: Array.isArray(remoteState.deposits) ? remoteState.deposits : [],
-              withdrawals: Array.isArray(remoteState.withdrawals) ? remoteState.withdrawals : [],
-              transactions: Array.isArray(remoteState.transactions) ? remoteState.transactions : [],
-              challengeLogs: Array.isArray(remoteState.challengeLogs) ? remoteState.challengeLogs : [],
-              profilePhoto: row.profile_photo || remoteState.profilePhoto || ""
+              balance: Number(chosenState.balance) || 0,
+              totalDeposit: Number(chosenState.totalDeposit) || 0,
+              totalWithdraw: Number(chosenState.totalWithdraw) || 0,
+              planBonusEarned: Number(chosenState.planBonusEarned) || 0,
+              referralEarnings: Number(chosenState.referralEarnings) || 0,
+              activePlans: Array.isArray(chosenState.activePlans) ? chosenState.activePlans : [],
+              deposits: Array.isArray(chosenState.deposits) ? chosenState.deposits : [],
+              withdrawals: Array.isArray(chosenState.withdrawals) ? chosenState.withdrawals : [],
+              transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
+              challengeLogs: Array.isArray(chosenState.challengeLogs) ? chosenState.challengeLogs : [],
+              profilePhoto: row.profile_photo || chosenState.profilePhoto || "",
+              isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
+              updatedAt: chosenState.updatedAt || row.updated_at || new Date().toISOString()
             }
           };
           byPhone.set(row.phone, mergedObj);
@@ -1926,10 +1937,32 @@
     }
 
     function saveRegisteredAccounts(list) {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
-      const curPhone = getCurrentUserPhone();
-      const curAcc = list.find(u => u.phone === curPhone) || list[0];
-      if (curAcc) syncAccountToSupabase(curAcc);
+      const nowIso = new Date().toISOString();
+      const stamped = (Array.isArray(list) ? list : []).map(u => {
+        if (!u) return u;
+        u.state = u.state || {};
+        u.state.updatedAt = nowIso;
+        u.updatedAt = nowIso;
+        return u;
+      });
+      try {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(stamped));
+      } catch (storageErr) {
+        console.warn("Storage quota note, trimming screenshots:", storageErr);
+        const lightStamped = stamped.map(acc => {
+          const copy = { ...acc, profilePhoto: "", state: { ...(acc.state || {}), profilePhoto: "" } };
+          if (Array.isArray(copy.state.deposits)) {
+            copy.state.deposits = copy.state.deposits.map(d => ({ ...d, screenshot: "" }));
+          }
+          return copy;
+        });
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(lightStamped));
+      }
+      stamped.forEach(acc => {
+        if (acc && acc.phone) {
+          syncAccountToSupabase(acc);
+        }
+      });
     }
 
     function getCurrentUserPhone() {
@@ -2309,28 +2342,8 @@
     }
 
     function scanNewPendingAdminRequests() {
-      if (!isAdminAccountLoggedIn()) return;
-      const modal = document.getElementById("adminRequestAlertModal");
-      if (modal && modal.style.display === "flex") return;
-
-      const accounts = getRegisteredAccounts();
-      for (const u of accounts) {
-        const st = u.state || {};
-        (st.deposits || []).forEach((d, idx) => {
-          const reqId = `dep_${u.phone}_${d.trxId || idx}_${d.amount || ""}`;
-          if (String(d.status || "").toLowerCase().includes("pending") && !seenAdminAlertIds.has(reqId)) {
-            seenAdminAlertIds.add(reqId);
-            triggerAdminRequestPopup("Deposit", u.fullName, u.phone, d.amount, d.title, "deposits");
-          }
-        });
-        (st.withdrawals || []).forEach((w, idx) => {
-          const reqId = `wd_${u.phone}_${idx}_${w.time || ""}_${w.amount || ""}`;
-          if (String(w.status || "").toLowerCase().includes("pending") && !seenAdminAlertIds.has(reqId)) {
-            seenAdminAlertIds.add(reqId);
-            triggerAdminRequestPopup("Withdraw", u.fullName, u.phone, w.amount, w.title, "withdrawals");
-          }
-        });
-      }
+      // Disabled automatic popup on login/open/polling so main screen stays clean
+      return;
     }
 
     function isAdminAccountLoggedIn() {
@@ -2788,7 +2801,16 @@
       const accounts = getRegisteredAccounts();
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
-      u.state.withdrawals[wIdx].status = "Rejected";
+      const wdItem = u.state.withdrawals[wIdx];
+      wdItem.status = "Rejected";
+      if (Array.isArray(u.state.transactions)) {
+        u.state.transactions = u.state.transactions.map(t => {
+          if (t && t.title === wdItem.title && String(t.amount) === String(wdItem.amount) && String(t.status || "").toLowerCase().includes("pending")) {
+            return { ...t, status: "Rejected" };
+          }
+          return t;
+        });
+      }
       accounts[uIdx] = u;
       saveRegisteredAccounts(accounts);
       if (u.phone === getCurrentUserPhone()) {
@@ -3046,11 +3068,26 @@
       const reader = new FileReader();
       reader.onload = function(e) {
         if (typeof e.target?.result === "string") {
-          proofScreenshotData = e.target.result;
-          document.getElementById("screenshotPreviewImg").src = proofScreenshotData;
-          document.getElementById("screenshotFileName").textContent = `Attached: ${proofScreenshotName}`;
-          document.getElementById("screenshotPreviewWrap").style.display = "block";
-          showToast("Screenshot attached");
+          const img = new Image();
+          img.onload = function() {
+            const maxW = 720;
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              proofScreenshotData = canvas.toDataURL("image/jpeg", 0.72);
+            } else {
+              proofScreenshotData = e.target.result;
+            }
+            document.getElementById("screenshotPreviewImg").src = proofScreenshotData;
+            document.getElementById("screenshotFileName").textContent = `Attached: ${proofScreenshotName}`;
+            document.getElementById("screenshotPreviewWrap").style.display = "block";
+            showToast("Screenshot attached");
+          };
+          img.src = e.target.result;
         }
       };
       reader.readAsDataURL(file);
