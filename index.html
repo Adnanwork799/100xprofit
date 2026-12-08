@@ -3,186 +3,503 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 3 - Direct Supabase REST Check</title>
+  <title>Step 4 - Fast Signup, Login & Password</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
       margin: 0;
-      padding: 20px;
-      background: #0f172a;
+      padding: 18px;
+      background: #0b1120;
       color: #f8fafc;
     }
-    .box {
-      max-width: 680px;
+    .wrap {
+      max-width: 720px;
       margin: 0 auto;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 20px;
     }
-    h2 { margin-top: 0; font-size: 20px; }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h1, h2, h3 { margin: 0 0 10px 0; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 16px; }
+    .muted { color: #94a3b8; font-size: 13px; margin: 0 0 14px 0; }
     .status {
-      padding: 10px 14px;
-      border-radius: 8px;
-      background: #0f172a;
-      border: 1px solid #475569;
-      margin-bottom: 14px;
-      font-size: 14px;
-    }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    input {
-      flex: 1;
-      min-width: 180px;
       padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #475569;
+      border-radius: 10px;
       background: #0f172a;
+      border: 1px solid #334155;
+      font-size: 13px;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+    .status.ok { border-color: #16a34a; color: #86efac; }
+    .status.err { border-color: #dc2626; color: #fca5a5; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
       color: #fff;
     }
-    button {
+    .field { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    button.primary {
       padding: 10px 16px;
       border: 0;
-      border-radius: 8px;
-      background: #22c55e;
-      color: #052e16;
+      border-radius: 9px;
+      background: #16a34a;
+      color: #fff;
       font-weight: 700;
       cursor: pointer;
     }
-    button.secondary {
-      background: #38bdf8;
-      color: #082f49;
+    button.blue {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 9px;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost {
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .hidden { display: none; }
+    .session-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
     pre {
       background: #020617;
-      padding: 12px;
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 12px;
       border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
       white-space: pre-wrap;
       word-break: break-word;
+      margin: 0;
     }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h2>Step 3: Direct Supabase REST Connection Check</h2>
-    <div id="statusBox" class="status">Status: Ready (Anon key pre-configured)</div>
+  <div class="wrap">
+    <div class="card">
+      <h1>Step 4: Fast Signup, Login & Password</h1>
+      <p class="muted">Zero background loops. Direct action-only Supabase REST sync for portal_accounts.</p>
+      <div id="statusBar" class="status">Status: Ready</div>
 
-    <div class="row">
-      <input id="testPhone" type="text" placeholder="Test Phone" value="03001234567" />
-      <input id="testName" type="text" placeholder="Test Name" value="Test User" />
-      <button id="btnPing" type="button" onclick="testConnection()">1. Test DB Read</button>
-      <button id="btnSave" type="button" class="secondary" onclick="testWriteRead()">2. Test Save & Read</button>
+      <div id="authSection">
+        <div class="tabs">
+          <button id="tabLogin" type="button" class="tab-btn active" onclick="switchMode('login')">Login</button>
+          <button id="tabSignup" type="button" class="tab-btn" onclick="switchMode('signup')">Create Account (Signup)</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="on">
+          <div class="field">
+            <label for="loginPhone">Phone Number</label>
+            <input id="loginPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" required />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Apna password likhein" required />
+          </div>
+          <div class="actions">
+            <button id="btnLogin" type="submit" class="primary">Login</button>
+          </div>
+        </form>
+
+        <!-- SIGNUP FORM -->
+        <form id="signupForm" class="hidden" onsubmit="handleSignup(event)" autocomplete="on">
+          <div class="field">
+            <label for="signupName">Full Name</label>
+            <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Poora naam" required />
+          </div>
+          <div class="field">
+            <label for="signupPhone">Phone Number</label>
+            <input id="signupPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" required />
+          </div>
+          <div class="field">
+            <label for="signupPassword">Password</label>
+            <input id="signupPassword" name="new-password" type="password" autocomplete="new-password" placeholder="Kam az kam 4 characters" required />
+          </div>
+          <div class="field">
+            <label for="signupRef">Referral Phone / Code (Optional)</label>
+            <input id="signupRef" name="referral" type="text" placeholder="Optional" />
+          </div>
+          <div class="actions">
+            <button id="btnSignup" type="submit" class="blue">Create Account</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- LOGGED IN VIEW -->
+      <div id="accountSection" class="hidden">
+        <h3>Active Session</h3>
+        <div id="sessionInfo" class="session-box"></div>
+
+        <form id="passwordForm" onsubmit="handlePasswordUpdate(event)" style="margin-top:14px;">
+          <h3>Update / Save Password</h3>
+          <div class="field">
+            <label for="newPassInput">New Password</label>
+            <input id="newPassInput" name="new-password" type="password" autocomplete="new-password" placeholder="Naya password likhein" required />
+          </div>
+          <div class="actions">
+            <button id="btnPass" type="submit" class="blue">Save New Password</button>
+            <button type="button" class="ghost" onclick="handleLogout()">Logout</button>
+          </div>
+        </form>
+      </div>
     </div>
 
-    <pre id="outputBox">Output yahan aayega...</pre>
+    <div class="card">
+      <h2>Step 4 Output</h2>
+      <pre id="debugBox">Ready...</pre>
+    </div>
   </div>
 
   <script>
     const SUPABASE_URL = 'https://rnqkrujokwrmhoayhlzp.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJucWtydWpva3dybWhvYXlobHpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTAwNjAsImV4cCI6MjExMjI4NjA2MH0.R99Rz6JeceVnlVB4OBQqRyle0w0tCMIHP9v8ThWjokY';
+    const SESSION_KEY = 'step4_active_phone_v1';
 
-    const statusBox = document.getElementById('statusBox');
-    const outputBox = document.getElementById('outputBox');
-    const btnPing = document.getElementById('btnPing');
-    const btnSave = document.getElementById('btnSave');
+    let busy = false;
+    let currentUser = null;
 
-    function setBusy(busy, msg) {
-      btnPing.disabled = busy;
-      btnSave.disabled = busy;
-      if (msg) statusBox.textContent = 'Status: ' + msg;
+    function setStatus(msg, type = '') {
+      const el = document.getElementById('statusBar');
+      el.textContent = 'Status: ' + msg;
+      el.className = 'status' + (type ? ' ' + type : '');
     }
 
-    function showOutput(label, data) {
-      outputBox.textContent = label + '\n\n' + JSON.stringify(data, null, 2);
+    function setOutput(title, payload) {
+      document.getElementById('debugBox').textContent =
+        title + '
+
+' + JSON.stringify(payload, null, 2);
     }
 
-    async function sbFetch(path, options = {}) {
-      const url = SUPABASE_URL + '/rest/v1/' + path;
-      const headers = Object.assign({
-        'apikey': SUPABASE_KEY,
-        'Authorization': 'Bearer ' + SUPABASE_KEY,
-        'Content-Type': 'application/json'
-      }, options.headers || {});
+    function setBusyState(state, msg) {
+      busy = state;
+      ['btnLogin', 'btnSignup', 'btnPass'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = state;
+      });
+      if (msg) setStatus(msg);
+    }
 
-      const res = await fetch(url, Object.assign({}, options, { headers }));
-      const text = await res.text();
-      let json = null;
-      try {
-        json = text ? JSON.parse(text) : null;
-      } catch (_) {
-        json = text;
+    function normalizePhone(raw) {
+      return String(raw || '').replace(/\D+/g, '').trim();
+    }
+
+    function switchMode(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+      document.getElementById('signupForm').classList.toggle('hidden', isLogin);
+      document.getElementById('tabLogin').classList.toggle('active', isLogin);
+      document.getElementById('tabSignup').classList.toggle('active', !isLogin);
+    }
+
+    function renderSession(user) {
+      currentUser = user;
+      const authSec = document.getElementById('authSection');
+      const accSec = document.getElementById('accountSection');
+      if (!user) {
+        authSec.classList.remove('hidden');
+        accSec.classList.add('hidden');
+        document.getElementById('sessionInfo').innerHTML = '';
+        return;
       }
-      return { ok: res.ok, status: res.status, data: json };
+      authSec.classList.add('hidden');
+      accSec.classList.remove('hidden');
+      document.getElementById('sessionInfo').innerHTML =
+        '<strong>Name:</strong> ' + escapeHtml(user.full_name || '') + '<br>' +
+        '<strong>Phone:</strong> ' + escapeHtml(user.phone || '') + '<br>' +
+        '<strong>Password Saved in DB:</strong> ' + (user.password ? 'Yes' : 'No') + '<br>' +
+        '<strong>Updated At:</strong> ' + escapeHtml(user.updated_at || '');
     }
 
-    async function testConnection() {
-      setBusy(true, 'Checking portal_accounts & deposit_requests...');
-      try {
-        const accRes = await sbFetch('portal_accounts?select=phone,full_name,updated_at&limit=5');
-        const depRes = await sbFetch('deposit_requests?select=id,user_phone,amount,status&limit=5');
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-        if (!accRes.ok || !depRes.ok) {
-          setBusy(false, 'DB Error (HTTP ' + (accRes.ok ? depRes.status : accRes.status) + ')');
-          showOutput('REST Read Error:', {
-            portal_accounts: accRes,
-            deposit_requests: depRes
-          });
-          return;
+    async function sbRest(path, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const headers = Object.assign({
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        }, options.headers || {});
+
+        const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, options, {
+          headers,
+          signal: controller.signal
+        }));
+        const rawText = await res.text();
+        let parsed = null;
+        try {
+          parsed = rawText ? JSON.parse(rawText) : null;
+        } catch (_) {
+          parsed = rawText;
         }
-
-        setBusy(false, 'Connected cleanly! Both tables reachable.');
-        showOutput('DB Read Success:', {
-          portal_accounts_sample: accRes.data,
-          deposit_requests_sample: depRes.data
-        });
-      } catch (err) {
-        setBusy(false, 'Network / Fetch Error');
-        showOutput('Exception:', { message: err.message || String(err) });
+        return { ok: res.ok, status: res.status, data: parsed };
+      } finally {
+        clearTimeout(timer);
       }
     }
 
-    async function testWriteRead() {
-      const phone = document.getElementById('testPhone').value.trim();
-      const fullName = document.getElementById('testName').value.trim() || 'Test User';
+    async function fetchAccountByPhone(phone) {
+      const q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=phone,full_name,password,referral_code,referred_by_code,updated_at&limit=1';
+      return await sbRest(q);
+    }
 
-      if (!phone) {
-        showOutput('Validation:', { error: 'Phone number zaroori hai' });
+    async function handleSignup(e) {
+      e.preventDefault();
+      if (busy) return;
+
+      const fullName = document.getElementById('signupName').value.trim();
+      const phone = normalizePhone(document.getElementById('signupPhone').value);
+      const password = document.getElementById('signupPassword').value;
+      const refRaw = document.getElementById('signupRef').value.trim();
+      const refPhone = normalizePhone(refRaw);
+
+      if (!fullName || !phone || !password) {
+        setStatus('Name, phone aur password zaroori hain', 'err');
+        return;
+      }
+      if (password.length < 4) {
+        setStatus('Password kam az kam 4 characters ka hona chahiye', 'err');
         return;
       }
 
-      setBusy(true, 'Saving test row to portal_accounts...');
+      setBusyState(true, 'Checking existing account...');
       try {
-        const payload = [{
-          phone: phone,
-          full_name: fullName,
-          password: 'test_password_123',
-          updated_at: new Date().toISOString()
-        }];
-
-        const upRes = await sbFetch('portal_accounts?on_conflict=phone', {
-          method: 'POST',
-          headers: {
-            'Prefer': 'resolution=merge-duplicates,return=representation'
-          },
-          body: JSON.stringify(payload)
-        });
-
-        if (!upRes.ok) {
-          setBusy(false, 'Write Failed (HTTP ' + upRes.status + ')');
-          showOutput('Upsert Error:', upRes);
+        const existing = await fetchAccountByPhone(phone);
+        if (!existing.ok) {
+          setBusyState(false, 'Signup check failed (HTTP ' + existing.status + ')');
+          setStatus('Signup check failed (HTTP ' + existing.status + ')', 'err');
+          setOutput('Signup Check Error:', existing);
+          return;
+        }
+        if (Array.isArray(existing.data) && existing.data.length > 0) {
+          setBusyState(false, 'Is phone number par account pehle se maujood hai');
+          setStatus('Is phone number par account pehle se maujood hai', 'err');
+          setOutput('Account Already Exists:', { phone });
           return;
         }
 
-        setBusy(false, 'Saved & Read Verified!');
-        showOutput('Save + Read Success:', upRes.data);
+        setBusyState(true, 'Saving new account to database...');
+        const payload = [{
+          phone: phone,
+          full_name: fullName,
+          password: password,
+          referral_code: phone,
+          referred_by_code: refPhone || null,
+          updated_at: new Date().toISOString()
+        }];
+
+        const ins = await sbRest('portal_accounts', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!ins.ok) {
+          setBusyState(false, 'Signup failed (HTTP ' + ins.status + ')');
+          setStatus('Signup failed (HTTP ' + ins.status + ')', 'err');
+          setOutput('Signup Insert Error:', ins);
+          return;
+        }
+
+        const created = Array.isArray(ins.data) ? ins.data[0] : ins.data;
+        try { localStorage.setItem(SESSION_KEY, phone); } catch (_) {}
+        renderSession(created);
+        setBusyState(false);
+        setStatus('Account created & password saved!', 'ok');
+        setOutput('Signup Success:', created);
       } catch (err) {
-        setBusy(false, 'Network / Fetch Error');
-        showOutput('Exception:', { message: err.message || String(err) });
+        setBusyState(false);
+        setStatus('Network / Timeout error', 'err');
+        setOutput('Signup Exception:', { message: err.message || String(err) });
       }
     }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (busy) return;
+
+      const phone = normalizePhone(document.getElementById('loginPhone').value);
+      const password = document.getElementById('loginPassword').value;
+
+      if (!phone || !password) {
+        setStatus('Phone aur password dono likhein', 'err');
+        return;
+      }
+
+      setBusyState(true, 'Verifying login...');
+      try {
+        const res = await fetchAccountByPhone(phone);
+        if (!res.ok) {
+          setBusyState(false);
+          setStatus('Login failed (HTTP ' + res.status + ')', 'err');
+          setOutput('Login Query Error:', res);
+          return;
+        }
+
+        const rows = Array.isArray(res.data) ? res.data : [];
+        if (rows.length === 0) {
+          setBusyState(false);
+          setStatus('Account nahi mila', 'err');
+          setOutput('Login Failed:', { reason: 'Account not found', phone });
+          return;
+        }
+
+        const acc = rows[0];
+        if (String(acc.password || '') !== password) {
+          setBusyState(false);
+          setStatus('Galat password', 'err');
+          setOutput('Login Failed:', { reason: 'Wrong password', phone });
+          return;
+        }
+
+        try { localStorage.setItem(SESSION_KEY, phone); } catch (_) {}
+        renderSession(acc);
+        setBusyState(false);
+        setStatus('Login successful!', 'ok');
+        setOutput('Login Success:', acc);
+      } catch (err) {
+        setBusyState(false);
+        setStatus('Network / Timeout error', 'err');
+        setOutput('Login Exception:', { message: err.message || String(err) });
+      }
+    }
+
+    async function handlePasswordUpdate(e) {
+      e.preventDefault();
+      if (busy || !currentUser) return;
+
+      const nextPass = document.getElementById('newPassInput').value;
+      if (!nextPass || nextPass.length < 4) {
+        setStatus('Naya password kam az kam 4 characters ka hona chahiye', 'err');
+        return;
+      }
+
+      setBusyState(true, 'Updating password in database...');
+      try {
+        const path = 'portal_accounts?phone=eq.' + encodeURIComponent(currentUser.phone);
+        const upd = await sbRest(path, {
+          method: 'PATCH',
+          headers: { 'Prefer': 'return=representation' },
+          body: JSON.stringify({
+            password: nextPass,
+            updated_at: new Date().toISOString()
+          })
+        });
+
+        if (!upd.ok) {
+          setBusyState(false);
+          setStatus('Password update failed (HTTP ' + upd.status + ')', 'err');
+          setOutput('Password Update Error:', upd);
+          return;
+        }
+
+        const updatedRow = Array.isArray(upd.data) ? upd.data[0] : Object.assign({}, currentUser, { password: nextPass });
+        document.getElementById('newPassInput').value = '';
+        renderSession(updatedRow);
+        setBusyState(false);
+        setStatus('New password saved in database!', 'ok');
+        setOutput('Password Updated:', updatedRow);
+      } catch (err) {
+        setBusyState(false);
+        setStatus('Network / Timeout error', 'err');
+        setOutput('Password Exception:', { message: err.message || String(err) });
+      }
+    }
+
+    function handleLogout() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+      renderSession(null);
+      setStatus('Logged out', 'ok');
+      setOutput('Session cleared.', {});
+    }
+
+    (async function initOnce() {
+      let savedPhone = '';
+      try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
+      if (!savedPhone) return;
+
+      setBusyState(true, 'Restoring session...');
+      try {
+        const res = await fetchAccountByPhone(normalizePhone(savedPhone));
+        if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+          renderSession(res.data[0]);
+          setBusyState(false);
+          setStatus('Session restored cleanly!', 'ok');
+          setOutput('Restored Account:', res.data[0]);
+        } else {
+          setBusyState(false);
+          setStatus('Ready');
+        }
+      } catch (_) {
+        setBusyState(false);
+        setStatus('Ready');
+      }
+    })();
   </script>
 </body>
 </html>
