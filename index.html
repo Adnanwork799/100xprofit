@@ -1304,6 +1304,386 @@
       }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+    // --- Account System (Sign Up, Login, Saved Accounts, Per-User Stability & Supabase Sync) ---
+    const ACCOUNTS_KEY = "ab_registered_accounts_v1";
+    const CURRENT_USER_KEY = "ab_current_user_phone_v1";
+    const SB_CFG_KEY = "ab_supabase_cfg_v1";
+    let sbClient = null;
+
+    appState.activePlans = Array.isArray(appState.activePlans) ? appState.activePlans : [];
+    appState.planBonusEarned = Number(appState.planBonusEarned) || 0;
+
+    function getSbConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(SB_CFG_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function initSupabaseIfConfigured() {
+      const cfg = getSbConfig();
+      const urlEl = document.getElementById("sbUrlInput");
+      const keyEl = document.getElementById("sbKeyInput");
+      if (urlEl && cfg.url) urlEl.value = cfg.url;
+      if (keyEl && cfg.anonKey) keyEl.value = cfg.anonKey;
+      if (cfg.url && cfg.anonKey && window.supabase && typeof window.supabase.createClient === "function") {
+        try {
+          sbClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+        } catch (e) {
+          sbClient = null;
+        }
+      }
+    }
+
+    function saveSupabaseConfig() {
+      const url = (document.getElementById("sbUrlInput")?.value || "").trim();
+      const anonKey = (document.getElementById("sbKeyInput")?.value || "").trim();
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, anonKey }));
+      initSupabaseIfConfigured();
+      showToast(sbClient ? "Supabase connected" : "Supabase settings saved");
+      if (sbClient && getCurrentUserPhone()) {
+        syncUserToSupabase(getCurrentUser());
+      }
+    }
+
+    function getRegisteredAccounts() {
+      try {
+        return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRegisteredAccounts(list) {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+    }
+
+    function getCurrentUserPhone() {
+      return localStorage.getItem(CURRENT_USER_KEY) || "";
+    }
+
+    function getCurrentUser() {
+      const phone = getCurrentUserPhone();
+      return getRegisteredAccounts().find(u => u.phone === phone) || null;
+    }
+
+    function setAuthMode(mode) {
+      const isSignup = mode === "signup";
+      document.getElementById("authLoginForm").style.display = isSignup ? "none" : "block";
+      document.getElementById("authSignupForm").style.display = isSignup ? "block" : "none";
+      document.getElementById("authTabLogin").className = isSignup ? "preset-btn" : "plan-btn";
+      document.getElementById("authTabSignup").className = isSignup ? "plan-btn" : "preset-btn";
+    }
+
+    function renderSavedAccountsPicker() {
+      const accounts = getRegisteredAccounts();
+      const box = document.getElementById("savedAccountsBox");
+      const listEl = document.getElementById("savedAccountsList");
+      if (!box || !listEl) return;
+      if (!accounts.length) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      listEl.innerHTML = "";
+      accounts.forEach(acc => {
+        const row = document.createElement("button");
+        row.type = "button";
+        row.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.22);background:#0e1730;color:#f8fafc;cursor:pointer;text-align:left;";
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:800;font-size:0.86rem;">${acc.fullName}</div>
+            <div style="font-size:0.72rem;color:#94a3b8;">${acc.phone} • Bal: PKR ${Number(acc.state?.balance || 0).toFixed(2)}</div>
+          </div>
+          <span style="font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(79,70,229,0.25);color:#93c5fd;">Quick Login</span>
+        `;
+        row.onclick = () => quickLoginSavedAccount(acc.phone);
+        listEl.appendChild(row);
+      });
+    }
+
+    function quickLoginSavedAccount(phone) {
+      const acc = getRegisteredAccounts().find(u => u.phone === phone);
+      if (!acc) return;
+      localStorage.setItem(CURRENT_USER_KEY, acc.phone);
+      loadUserStateIntoApp(acc);
+      document.getElementById("authGateOverlay").style.display = "none";
+      showToast(`Welcome back, ${acc.fullName}`);
+    }
+
+    function handleSignupSubmit() {
+      const fullName = (document.getElementById("signupFullName")?.value || "").trim();
+      const phone = (document.getElementById("signupPhone")?.value || "").trim();
+      const password = document.getElementById("signupPassword")?.value || "";
+      const confirmPassword = document.getElementById("signupConfirmPassword")?.value || "";
+
+      if (!fullName || !phone || !password || !confirmPassword) {
+        showToast("Please fill Full Name, Phone Number, Password & Confirm Password");
+        return;
+      }
+      if (password !== confirmPassword) {
+        showToast("Password and Confirm Password do not match");
+        return;
+      }
+
+      const accounts = getRegisteredAccounts();
+      const existingIdx = accounts.findIndex(u => u.phone === phone);
+      const userObj = {
+        fullName,
+        phone,
+        password,
+        createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
+        state: existingIdx >= 0 ? accounts[existingIdx].state : {
+          balance: 0,
+          totalDeposit: 0,
+          totalWithdraw: 0,
+          planBonusEarned: 0,
+          activePlans: [],
+          deposits: [],
+          withdrawals: [],
+          transactions: [],
+          challengeLogs: []
+        }
+      };
+
+      if (existingIdx >= 0) {
+        accounts[existingIdx] = userObj;
+      } else {
+        accounts.unshift(userObj);
+      }
+      saveRegisteredAccounts(accounts);
+      localStorage.setItem(CURRENT_USER_KEY, phone);
+      loadUserStateIntoApp(userObj);
+      document.getElementById("authGateOverlay").style.display = "none";
+      syncUserToSupabase(userObj);
+      showToast(`Account created for ${fullName}`);
+    }
+
+    function handleLoginSubmit() {
+      const phone = (document.getElementById("loginPhone")?.value || "").trim();
+      const password = document.getElementById("loginPassword")?.value || "";
+      if (!phone || !password) {
+        showToast("Please enter phone number and password");
+        return;
+      }
+      const acc = getRegisteredAccounts().find(u => u.phone === phone && u.password === password);
+      if (!acc) {
+        showToast("Invalid phone number or password");
+        return;
+      }
+      localStorage.setItem(CURRENT_USER_KEY, acc.phone);
+      loadUserStateIntoApp(acc);
+      document.getElementById("authGateOverlay").style.display = "none";
+      showToast(`Logged in as ${acc.fullName}`);
+    }
+
+    function loadUserStateIntoApp(userObj) {
+      const st = userObj.state || {};
+      appState.balance = Number(st.balance) || 0;
+      appState.totalDeposit = Number(st.totalDeposit) || 0;
+      appState.totalWithdraw = Number(st.totalWithdraw) || 0;
+      appState.planBonusEarned = Number(st.planBonusEarned) || 0;
+      appState.activePlans = Array.isArray(st.activePlans) ? st.activePlans : [];
+      appState.deposits = Array.isArray(st.deposits) ? st.deposits : [];
+      appState.withdrawals = Array.isArray(st.withdrawals) ? st.withdrawals : [];
+      appState.transactions = Array.isArray(st.transactions) ? st.transactions : [];
+      appState.challengeLogs = Array.isArray(st.challengeLogs) ? st.challengeLogs : [];
+
+      updateWelcomeName(userObj.fullName);
+      process24HourPlanProfits();
+      syncAllUIAndPersist();
+    }
+
+    async function syncUserToSupabase(userObj) {
+      if (!sbClient || !userObj) return;
+      try {
+        await sbClient.from("platform_users").upsert({
+          phone: userObj.phone,
+          full_name: userObj.fullName,
+          password_hash: userObj.password,
+          balance: Number(appState.balance) || 0,
+          total_deposit: Number(appState.totalDeposit) || 0,
+          total_withdraw: Number(appState.totalWithdraw) || 0,
+          plan_bonus_earned: Number(appState.planBonusEarned) || 0,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "phone" });
+      } catch (e) {
+        // Silent fallback to local storage when offline or table not yet created
+      }
+    }
+
+    function syncAllUIAndPersist() {
+      const phone = getCurrentUserPhone();
+      if (phone) {
+        const accounts = getRegisteredAccounts();
+        const idx = accounts.findIndex(u => u.phone === phone);
+        if (idx >= 0) {
+          accounts[idx].state = {
+            balance: appState.balance,
+            totalDeposit: appState.totalDeposit,
+            totalWithdraw: appState.totalWithdraw,
+            planBonusEarned: appState.planBonusEarned,
+            activePlans: appState.activePlans,
+            deposits: appState.deposits,
+            withdrawals: appState.withdrawals,
+            transactions: appState.transactions,
+            challengeLogs: appState.challengeLogs
+          };
+          saveRegisteredAccounts(accounts);
+          syncUserToSupabase(accounts[idx]);
+        }
+      }
+
+      localStorage.setItem("ab_deposits", JSON.stringify(appState.deposits));
+      localStorage.setItem("ab_withdrawals", JSON.stringify(appState.withdrawals));
+      localStorage.setItem("ab_transactions", JSON.stringify(appState.transactions));
+      localStorage.setItem("ab_challenge_logs", JSON.stringify(appState.challengeLogs));
+
+      const balEl = document.getElementById("balanceDisplay");
+      if (balEl) balEl.innerHTML = `<span class="curr">PKR</span>${isMasked ? "••••••" : appState.balance.toFixed(2)}`;
+      const depEl = document.getElementById("totalDepositDisplay");
+      if (depEl) depEl.textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
+      const wdEl = document.getElementById("totalWithdrawDisplay");
+      if (wdEl) wdEl.textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
+      const bonusEl = document.getElementById("challengeBonusMetric");
+      if (bonusEl) bonusEl.textContent = `PKR${appState.planBonusEarned.toFixed(2)}`;
+      const progEl = document.getElementById("todayProgressMetric");
+      if (progEl) progEl.textContent = `${appState.activePlans.length} / 6`;
+      const depScrBal = document.getElementById("depositScreenBalance");
+      if (depScrBal) depScrBal.textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
+      const wdScrBal = document.getElementById("withdrawScreenBalance");
+      if (wdScrBal) wdScrBal.innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
+
+      renderActivePlansSection();
+    }
+
+    // --- Active Plans & 24-Hour Profit Engine ---
+    const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+    function process24HourPlanProfits() {
+      if (!Array.isArray(appState.activePlans) || !appState.activePlans.length) return;
+      const now = Date.now();
+      let creditedAny = false;
+
+      appState.activePlans.forEach(plan => {
+        if (plan.status !== "Active") return;
+        const maxDays = Number(plan.days) || 45;
+        const completed = Number(plan.daysCompleted) || 0;
+        if (completed >= maxDays) {
+          plan.status = "Completed";
+          return;
+        }
+        const lastPayout = Number(plan.lastPayoutAt) || Number(plan.activatedAt) || now;
+        const elapsed = now - lastPayout;
+        if (elapsed >= TWENTY_FOUR_HOURS_MS) {
+          const cyclesDue = Math.min(
+            maxDays - completed,
+            Math.floor(elapsed / TWENTY_FOUR_HOURS_MS)
+          );
+          if (cyclesDue > 0) {
+            const dailyAmt = Number(plan.dailyProfit) || 0;
+            const totalCredit = cyclesDue * dailyAmt;
+            appState.balance += totalCredit;
+            appState.planBonusEarned += totalCredit;
+            plan.daysCompleted = completed + cyclesDue;
+            plan.lastPayoutAt = lastPayout + cyclesDue * TWENTY_FOUR_HOURS_MS;
+            if (plan.daysCompleted >= maxDays) {
+              plan.status = "Completed";
+            }
+            creditedAny = true;
+
+            const logEntry = {
+              title: `${plan.planName} 24h Profit (${cyclesDue}d cycle)`,
+              amount: totalCredit,
+              status: "Credited to Balance",
+              time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            };
+            appState.transactions.unshift(logEntry);
+            appState.challengeLogs.unshift(logEntry);
+          }
+        }
+      });
+
+      if (creditedAny) {
+        syncAllUIAndPersist();
+        showToast("24-hour plan profit added to your current balance!");
+      }
+    }
+
+    function formatCountdown(ms) {
+      const clamped = Math.max(0, ms);
+      const totalSec = Math.floor(clamped / 1000);
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      return `${hrs}h : ${mins}m : ${secs}s`;
+    }
+
+    function renderActivePlansSection() {
+      const listEl = document.getElementById("activePlansList");
+      const badgeEl = document.getElementById("activePlansCountBadge");
+      if (!listEl) return;
+
+      const plans = appState.activePlans || [];
+      if (badgeEl) badgeEl.textContent = `${plans.length} Active`;
+
+      if (!plans.length) {
+        listEl.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No active plan yet. Activate a plan to start 24-hour profit timer.</div>`;
+        return;
+      }
+
+      const now = Date.now();
+      listEl.innerHTML = "";
+      plans.forEach(plan => {
+        const lastPayout = Number(plan.lastPayoutAt) || Number(plan.activatedAt) || now;
+        const nextPayoutAt = lastPayout + TWENTY_FOUR_HOURS_MS;
+        const remMs = nextPayoutAt - now;
+        const activatedDate = new Date(Number(plan.activatedAt) || now).toLocaleString([], {
+          month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit"
+        });
+
+        const item = document.createElement("div");
+        item.className = "log-item";
+        item.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
+        item.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div>
+              <div style="font-weight:900;font-size:0.9rem;">${plan.planName} • Active</div>
+              <div class="label-muted" style="font-size:0.72rem;">Started: ${activatedDate} • Cycle: ${plan.daysCompleted || 0}/${plan.days || 45} Days</div>
+            </div>
+            <span class="status-pill">+PKR ${Number(plan.dailyProfit).toLocaleString()}/24h</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;padding-top:4px;border-top:1px solid rgba(148,163,184,0.14);">
+            <span class="label-muted">Next 24h Profit Payout:</span>
+            <strong style="color:#38bdf8;font-variant-numeric:tabular-nums;">${plan.status === "Completed" ? "Completed" : formatCountdown(remMs)}</strong>
+          </div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    initSupabaseIfConfigured();
+    renderSavedAccountsPicker();
+    if (!getCurrentUserPhone()) {
+      document.getElementById("authGateOverlay").style.display = "flex";
+    } else {
+      const currentAcc = getCurrentUser();
+      if (currentAcc) {
+        loadUserStateIntoApp(currentAcc);
+        document.getElementById("authGateOverlay").style.display = "none";
+      } else {
+        document.getElementById("authGateOverlay").style.display = "flex";
+      }
+    }
+
+    setInterval(() => {
+      process24HourPlanProfits();
+      renderActivePlansSection();
+    }, 1000);
+
+  </script>
 </head>
 <body>
   <svg style="display:none;" xmlns="http://www.w3.org/2000/svg">
@@ -1392,6 +1772,81 @@
     </button>
   </aside>
 
+    <!-- Auth Modal / Screen (Sign Up + Login + Saved Accounts) -->
+  <div id="authGateOverlay" style="position:fixed;inset:0;z-index:95;background:rgba(7,13,30,0.96);backdrop-filter:blur(10px);overflow-y:auto;padding:18px 14px 40px;display:flex;align-items:flex-start;justify-content:center;">
+    <div style="width:100%;max-width:440px;background:#0e1730;border:1px solid rgba(148,163,184,0.22);border-radius:22px;padding:18px;color:#f8fafc;box-shadow:0 20px 45px rgba(0,0,0,0.55);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div>
+          <div style="font-weight:900;font-size:1.15rem;">100x Profit Account</div>
+          <div style="font-size:0.76rem;color:#94a3b8;">Sign up or log in with saved profile</div>
+        </div>
+        <span style="font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.16);color:#34d399;">24h Auto Profit</span>
+      </div>
+
+      <!-- Saved Accounts Quick Picker -->
+      <div id="savedAccountsBox" style="display:none;margin-bottom:14px;padding:12px;border-radius:16px;background:#131f40;border:1px solid rgba(56,189,248,0.25);">
+        <div style="font-size:0.74rem;font-weight:800;color:#38bdf8;text-transform:uppercase;margin-bottom:8px;">Saved Accounts (Tap to Login)</div>
+        <div id="savedAccountsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <button type="button" id="authTabLogin" class="plan-btn" onclick="setAuthMode('login')">Login</button>
+        <button type="button" id="authTabSignup" class="preset-btn" onclick="setAuthMode('signup')">Sign Up</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="authLoginForm">
+        <div class="field-block">
+          <label class="field-label" for="loginPhone">Phone Number *</label>
+          <input class="input-box" id="loginPhone" type="text" placeholder="03XXXXXXXXX or +923XXXXXXXXX" />
+        </div>
+        <div class="field-block">
+          <label class="field-label" for="loginPassword">Password *</label>
+          <input class="input-box" id="loginPassword" type="password" placeholder="Enter password" />
+        </div>
+        <button class="grad-btn-wide" type="button" onclick="handleLoginSubmit()">Login to Account</button>
+      </div>
+
+      <!-- Sign Up Form -->
+      <div id="authSignupForm" style="display:none;">
+        <div class="field-block">
+          <label class="field-label" for="signupFullName">Full Name *</label>
+          <input class="input-box" id="signupFullName" type="text" placeholder="Enter full name" />
+        </div>
+        <div class="field-block">
+          <label class="field-label" for="signupPhone">Phone Number *</label>
+          <input class="input-box" id="signupPhone" type="text" placeholder="03XXXXXXXXX" />
+        </div>
+        <div class="field-block">
+          <label class="field-label" for="signupPassword">Password *</label>
+          <input class="input-box" id="signupPassword" type="password" placeholder="Create password" />
+        </div>
+        <div class="field-block">
+          <label class="field-label" for="signupConfirmPassword">Confirm Password *</label>
+          <input class="input-box" id="signupConfirmPassword" type="password" placeholder="Confirm password" />
+        </div>
+        <button class="grad-btn-wide" type="button" onclick="handleSignupSubmit()">Create Account &amp; Save</button>
+      </div>
+
+      <!-- Optional Supabase Config Collapsible -->
+      <details style="margin-top:14px;border-top:1px solid rgba(148,163,184,0.16);padding-top:10px;">
+        <summary style="font-size:0.75rem;font-weight:800;color:#94a3b8;cursor:pointer;">Supabase Cloud Sync Settings (Optional)</summary>
+        <div style="margin-top:10px;">
+          <div class="field-block">
+            <label class="field-label" for="sbUrlInput">Supabase Project URL</label>
+            <input class="input-box" id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" />
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="sbKeyInput">Supabase Anon Key</label>
+            <input class="input-box" id="sbKeyInput" type="text" placeholder="eyJhbGciOi..." />
+          </div>
+          <button class="preset-btn" type="button" style="width:100%;" onclick="saveSupabaseConfig()">Save Supabase Connection</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <button class="top-btn" type="button" onclick="openDrawer()" aria-label="Open Menu">
@@ -1456,11 +1911,21 @@
           </div>
         </div>
 
+        <div class="card" id="activePlansCard">
+          <div class="sec-header">
+            <div class="sec-title-group"><span class="sec-dot"></span>Active Plans &amp; 24h Profit Timer</div>
+            <span style="font-size:0.74rem;font-weight:800;color:#10b981;" id="activePlansCountBadge">0 Active</span>
+          </div>
+          <div id="activePlansList" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="label-muted" style="font-size:0.8rem;">No active plan yet. Activate a plan to start 24-hour profit timer.</div>
+          </div>
+        </div>
+
         <div class="card">
           <div class="sec-header">
             <div class="sec-title-group"><span class="sec-dot"></span>Menu</div>
           </div>
-          <div class="menu-grid">
+          <div class="menu-grid" style="grid-template-columns: repeat(3, 1fr);">
             <button class="menu-item" type="button" onclick="openLogsSection('deposits')">
               <span class="menu-sq bg-green"><svg class="ico"><use href="#i-doc"/></svg></span>
               <span>Deposit history</span>
@@ -1473,43 +1938,18 @@
               <span class="menu-sq bg-cyan"><svg class="ico"><use href="#i-swap"/></svg></span>
               <span>Transactions</span>
             </button>
+
             <button class="menu-item" type="button" onclick="openLogsSection('challenges')">
               <span class="menu-sq bg-violet"><svg class="ico"><use href="#i-clock"/></svg></span>
               <span>Plan log</span>
             </button>
-
             <button class="menu-item" type="button" onclick="switchTab('team')">
               <span class="menu-sq bg-violet"><svg class="ico"><use href="#i-users"/></svg></span>
               <span>Team</span>
             </button>
-            <button class="menu-item" type="button" onclick="switchTab('challenge')">
-              <span class="menu-sq bg-amber"><svg class="ico"><use href="#i-award"/></svg></span>
-              <span>Plans</span>
-            </button>
             <button class="menu-item" type="button" onclick="openLogsSection('rewards')">
-              <span class="menu-sq bg-amber"><svg class="ico"><use href="#i-award"/></svg></span>
-              <span>Collect Reward</span>
-            </button>
-            <button class="menu-item" type="button" onclick="openLogsSection('rewards')">
-              <span class="menu-sq bg-green"><svg class="ico"><use href="#i-gift"/></svg></span>
+              <span class="menu-sq bg-amber"><svg class="ico"><use href="#i-gift"/></svg></span>
               <span>Daily Reward</span>
-            </button>
-
-            <button class="menu-item" type="button" onclick="showToast('APK build link ready')">
-              <span class="menu-sq bg-cyan"><svg class="ico"><use href="#i-arrow-down"/></svg></span>
-              <span>Download APK</span>
-            </button>
-            <button class="menu-item" type="button" onclick="openLogsSection('tasks')">
-              <span class="menu-sq bg-indigo"><svg class="ico"><use href="#i-check"/></svg></span>
-              <span>Tasks</span>
-            </button>
-            <button class="menu-item" type="button" onclick="openLogsSection('certificates')">
-              <span class="cert-badge">FBR</span>
-              <span>FBR certificate</span>
-            </button>
-            <button class="menu-item" type="button" onclick="openLogsSection('certificates')">
-              <span class="cert-badge">SECP</span>
-              <span>SECP certificate</span>
             </button>
           </div>
         </div>
@@ -1518,7 +1958,7 @@
           <div class="sec-header">
             <div class="sec-title-group"><span class="sec-dot"></span>Important links</div>
           </div>
-          <div class="menu-grid" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="menu-grid" style="grid-template-columns: repeat(2, 1fr);">
             <button class="menu-item" type="button" onclick="openWhatsAppChannel()">
               <span class="menu-sq bg-violet"><svg class="ico"><use href="#i-chat"/></svg></span>
               <span>WhatsApp channel</span>
@@ -1526,14 +1966,6 @@
             <button class="menu-item" type="button" onclick="openWhatsAppSupport()">
               <span class="menu-sq bg-green"><svg class="ico"><use href="#i-support"/></svg></span>
               <span>Admin support</span>
-            </button>
-            <button class="menu-item" type="button" onclick="openLogsSection('certificates')">
-              <span class="cert-badge">FBR</span>
-              <span>FBR</span>
-            </button>
-            <button class="menu-item" type="button" onclick="openLogsSection('certificates')">
-              <span class="cert-badge">SECP</span>
-              <span>SECP</span>
             </button>
           </div>
         </div>
@@ -2119,20 +2551,36 @@
       if (!target) return;
       target.status = "Activated by Admin";
       const amt = Number(target.amount) || 0;
-      appState.balance += amt;
       appState.totalDeposit += amt;
-      localStorage.setItem("ab_deposits", JSON.stringify(appState.deposits));
-      localStorage.setItem("ab_transactions", JSON.stringify(appState.transactions));
-      const balEl = document.getElementById("balanceDisplay");
-      if (balEl) balEl.innerHTML = `<span class="curr">PKR</span>${appState.balance.toFixed(2)}`;
-      const depEl = document.getElementById("totalDepositDisplay");
-      if (depEl) depEl.textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
-      const depScrBal = document.getElementById("depositScreenBalance");
-      if (depScrBal) depScrBal.textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
-      const wdScrBal = document.getElementById("withdrawScreenBalance");
-      if (wdScrBal) wdScrBal.innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
+
+      const matchedPlan = plansList.find(p =>
+        String(target.title || "").toUpperCase().includes(p.name) || Number(p.investment) === amt
+      );
+      if (matchedPlan) {
+        const now = Date.now();
+        appState.activePlans.unshift({
+          id: "act_" + now + "_" + Math.floor(Math.random() * 1000),
+          planId: matchedPlan.id,
+          planName: matchedPlan.name,
+          investment: matchedPlan.investment,
+          dailyProfit: matchedPlan.daily,
+          totalReturn: matchedPlan.total,
+          days: matchedPlan.days,
+          daysCompleted: 0,
+          activatedAt: now,
+          lastPayoutAt: now,
+          status: "Active"
+        });
+      } else {
+        appState.balance += amt;
+      }
+
+      syncAllUIAndPersist();
       openLogsSection("deposits");
-      showToast(`Activated PKR ${amt.toLocaleString()} & updated balance`);
+      showToast(matchedPlan
+        ? `${matchedPlan.name} Activated! 24h profit timer started`
+        : `Activated PKR ${amt.toLocaleString()} & updated balance`
+      );
     }
 
     function adminRejectDeposit(idx) {
