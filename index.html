@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Root Cause & Signup Fix (v10)</title>
+  <title>Step 4 - Root Cause Isolation (v11)</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -129,9 +129,9 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Signup &amp; Login (v10)</h1>
-      <p class="muted">Live URL aur real network/DB response capture ke saath direct REST auth.</p>
-      <div id="statusBar" class="status">Status: Ready (v10 loaded)</div>
+      <h1>Step 4: Signup &amp; Login (v11)</h1>
+      <p class="muted">Zero-block root-cause version: inline click + delegated capture listener + live log.</p>
+      <div id="statusBar" class="status">Status: Ready (v11 loaded)</div>
 
       <div id="authSection" class="grid-2">
         <!-- LOGIN PANEL -->
@@ -146,7 +146,7 @@
             <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Apna password likhein" />
           </div>
           <div class="actions">
-            <button id="btnLogin" type="button" class="primary">Login</button>
+            <button id="btnLogin" type="button" class="primary" onclick="if(window.__s4){window.__s4.login()}">Login</button>
           </div>
         </div>
 
@@ -170,8 +170,8 @@
             <input id="signupRef" name="referral" type="text" placeholder="Optional" />
           </div>
           <div class="actions">
-            <button id="btnSignup" type="button" class="blue">Create Account</button>
-            <button id="btnDiag" type="button" class="ghost">Run DB Check</button>
+            <button id="btnSignup" type="button" class="blue" onclick="if(window.__s4){window.__s4.signup()}">Create Account</button>
+            <button id="btnDiag" type="button" class="ghost" onclick="if(window.__s4){window.__s4.diag()}">Run DB Check</button>
           </div>
         </div>
       </div>
@@ -188,8 +188,8 @@
             <input id="newPassInput" name="new-password" type="password" autocomplete="new-password" placeholder="Naya password likhein" />
           </div>
           <div class="actions">
-            <button id="btnPass" type="button" class="blue">Save New Password</button>
-            <button id="btnLogout" type="button" class="ghost">Logout</button>
+            <button id="btnPass" type="button" class="blue" onclick="if(window.__s4){window.__s4.pass()}">Save New Password</button>
+            <button id="btnLogout" type="button" class="ghost" onclick="if(window.__s4){window.__s4.logout()}">Logout</button>
           </div>
         </div>
       </div>
@@ -209,7 +209,16 @@
 
       let busy = false;
       let currentUser = null;
-      let lastTriggerTime = 0;
+      const logs = [];
+
+      function pushLog(tag, detail) {
+        logs.unshift({
+          t: new Date().toISOString().slice(11, 23),
+          tag: tag,
+          detail: detail
+        });
+        if (logs.length > 15) logs.length = 15;
+      }
 
       function setStatus(msg, type) {
         const el = document.getElementById('statusBar');
@@ -221,26 +230,26 @@
       function setOutput(title, payload) {
         const el = document.getElementById('debugBox');
         if (!el) return;
-        const meta = {
-          href: window.location.href,
-          pathname: window.location.pathname,
-          timestamp: new Date().toISOString()
-        };
         el.textContent =
           title + '
 ' +
-          'URL: ' + meta.href + '
+          'URL: ' + window.location.href + '
 ' +
-          'Path: ' + meta.pathname + '
+          'Path: ' + window.location.pathname + '
 
 ' +
-          JSON.stringify(payload, null, 2);
+          JSON.stringify({
+            latest: payload,
+            recentEvents: logs
+          }, null, 2);
       }
 
-      setOutput('Loaded v10:', { status: 'Ready', busy: false });
+      pushLog('INIT', { loaded: 'v11', href: window.location.href });
+      setOutput('Loaded v11:', { status: 'Ready', busy: false });
 
       window.onerror = function (message, source, lineno, colno, error) {
         busy = false;
+        pushLog('WINDOW_ERROR', { message: message, line: lineno, col: colno });
         setStatus('JS Error: ' + message, 'err');
         setOutput('Window Error:', {
           message: message,
@@ -254,6 +263,7 @@
       window.addEventListener('unhandledrejection', function (ev) {
         busy = false;
         const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
+        pushLog('PROMISE_ERROR', { reason: reason });
         setStatus('Async Error: ' + reason, 'err');
         setOutput('Unhandled Rejection:', { reason: reason });
       });
@@ -347,6 +357,8 @@
         }, opts.headers || {});
         const bodyStr = opts.body ? String(opts.body) : null;
 
+        pushLog('API_REQ', { method: method, path: path });
+
         if (typeof fetch === 'function') {
           const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
           const timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
@@ -366,15 +378,22 @@
             } catch (_) {
               parsed = rawText;
             }
-            return { ok: res.ok, status: res.status, data: parsed, transport: 'fetch' };
+            const out = { ok: res.ok, status: res.status, data: parsed, transport: 'fetch' };
+            pushLog('API_RES', { method: method, status: res.status, ok: res.ok });
+            return out;
           } catch (fetchErr) {
-            return await xhrRequest(url, method, headers, bodyStr);
+            pushLog('FETCH_FALLBACK_XHR', { err: fetchErr && fetchErr.message ? fetchErr.message : String(fetchErr) });
+            const xhrRes = await xhrRequest(url, method, headers, bodyStr);
+            pushLog('API_RES', { method: method, status: xhrRes.status, ok: xhrRes.ok, transport: 'xhr' });
+            return xhrRes;
           } finally {
             if (timer) clearTimeout(timer);
           }
         }
 
-        return await xhrRequest(url, method, headers, bodyStr);
+        const xhrRes = await xhrRequest(url, method, headers, bodyStr);
+        pushLog('API_RES', { method: method, status: xhrRes.status, ok: xhrRes.ok, transport: 'xhr' });
+        return xhrRes;
       }
 
       async function fetchAccountByPhone(phone) {
@@ -383,9 +402,10 @@
       }
 
       async function runDbDiagnostic() {
-        const now = Date.now();
-        if (now - lastTriggerTime < 200) return;
-        lastTriggerTime = now;
+        pushLog('CLICK_DIAG', { busy: busy });
+        setStatus('DB Check shuru ho raha hai...');
+        setOutput('DB Diagnostic Started:', { busy: busy });
+        if (busy) return;
 
         setBusyState(true, 'Running DB diagnostic...');
         try {
@@ -395,8 +415,10 @@
           setOutput('DB Diagnostic Result:', probe);
         } catch (err) {
           setBusyState(false);
-          setStatus('DB Probe Error: ' + (err && err.message ? err.message : String(err)), 'err');
-          setOutput('DB Diagnostic Exception:', { message: err && err.message ? err.message : String(err) });
+          const msg = err && err.message ? err.message : String(err);
+          pushLog('DIAG_ERR', { msg: msg });
+          setStatus('DB Probe Error: ' + msg, 'err');
+          setOutput('DB Diagnostic Exception:', { message: msg });
         }
       }
 
@@ -440,11 +462,10 @@
       }
 
       async function handleSignup() {
-        const now = Date.now();
-        if (now - lastTriggerTime < 200) return;
-        lastTriggerTime = now;
+        pushLog('CLICK_SIGNUP', { busy: busy });
+        setStatus('Create Account click capture ho gaya — fields check ho rahe hain...');
+        setOutput('Signup Triggered:', { busy: busy });
 
-        setStatus('Create Account pressed — checking fields...');
         if (busy) {
           setStatus('Pichli request chal rahi hai, thora ruken...', 'err');
           return;
@@ -462,15 +483,18 @@
         const refPhone = normalizePhone(refRaw);
 
         if (!fullName || !phone || !password) {
-          setStatus('Full Name, Phone aur Password teeno likhna zaroori hai', 'err');
-          setOutput('Validation Error:', {
+          const valErr = {
             fullNameMissing: !fullName,
             phoneMissing: !phone,
             passwordMissing: !password
-          });
+          };
+          pushLog('SIGNUP_VALIDATION_ERR', valErr);
+          setStatus('Full Name, Phone aur Password teeno likhna zaroori hai', 'err');
+          setOutput('Validation Error:', valErr);
           return;
         }
         if (password.length < 4) {
+          pushLog('SIGNUP_SHORT_PASS', { len: password.length });
           setStatus('Password kam az kam 4 characters ka hona chahiye', 'err');
           setOutput('Validation Error:', { reason: 'Password kam az kam 4 characters ka hona chahiye' });
           return;
@@ -524,17 +548,16 @@
           });
         } catch (err) {
           setBusyState(false);
-          setStatus('Network / Timeout error: ' + (err && err.message ? err.message : String(err)), 'err');
-          setOutput('Signup Exception:', { message: err && err.message ? err.message : String(err) });
+          const msg = err && err.message ? err.message : String(err);
+          pushLog('SIGNUP_EXCEPTION', { msg: msg });
+          setStatus('Network / Timeout error: ' + msg, 'err');
+          setOutput('Signup Exception:', { message: msg });
         }
       }
 
       async function handleLogin() {
-        const now = Date.now();
-        if (now - lastTriggerTime < 200) return;
-        lastTriggerTime = now;
-
-        setStatus('Login pressed — credentials check ho rahe hain...');
+        pushLog('CLICK_LOGIN', { busy: busy });
+        setStatus('Login click capture ho gaya — credentials check ho rahe hain...');
         if (busy) {
           setStatus('Pichli request chal rahi hai, thora ruken...', 'err');
           return;
@@ -584,16 +607,14 @@
           setOutput('Login Success:', acc);
         } catch (err) {
           setBusyState(false);
-          setStatus('Network / Timeout error: ' + (err && err.message ? err.message : String(err)), 'err');
-          setOutput('Login Exception:', { message: err && err.message ? err.message : String(err) });
+          const msg = err && err.message ? err.message : String(err);
+          pushLog('LOGIN_EXCEPTION', { msg: msg });
+          setStatus('Network / Timeout error: ' + msg, 'err');
+          setOutput('Login Exception:', { message: msg });
         }
       }
 
       async function handlePasswordUpdate() {
-        const now = Date.now();
-        if (now - lastTriggerTime < 200) return;
-        lastTriggerTime = now;
-
         if (busy || !currentUser) return;
 
         const nextPass = document.getElementById('newPassInput').value;
@@ -629,8 +650,9 @@
           setOutput('Password Updated:', updatedRow);
         } catch (err) {
           setBusyState(false);
-          setStatus('Network / Timeout error: ' + (err && err.message ? err.message : String(err)), 'err');
-          setOutput('Password Exception:', { message: err && err.message ? err.message : String(err) });
+          const msg = err && err.message ? err.message : String(err);
+          setStatus('Network / Timeout error: ' + msg, 'err');
+          setOutput('Password Exception:', { message: msg });
         }
       }
 
@@ -641,26 +663,25 @@
         setOutput('Session cleared.', {});
       }
 
-      function bindButton(id, fn) {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        btn.onclick = function (ev) {
-          if (ev && ev.preventDefault) ev.preventDefault();
-          fn();
-        };
-      }
+      window.__s4 = {
+        login: handleLogin,
+        signup: handleSignup,
+        diag: runDbDiagnostic,
+        pass: handlePasswordUpdate,
+        logout: handleLogout
+      };
 
-      bindButton('btnLogin', handleLogin);
-      bindButton('btnSignup', handleSignup);
-      bindButton('btnDiag', runDbDiagnostic);
-      bindButton('btnPass', handlePasswordUpdate);
-      bindButton('btnLogout', handleLogout);
+      document.addEventListener('click', function (ev) {
+        const target = ev && ev.target ? ev.target.closest('button') : null;
+        if (!target || !target.id) return;
+        pushLog('DOC_CAPTURE_CLICK', { id: target.id });
+      }, true);
 
       (async function initOnce() {
         let savedPhone = '';
         try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
         if (!savedPhone) {
-          setStatus('Ready (v10 loaded)');
+          setStatus('Ready (v11 loaded)');
           return;
         }
 
@@ -674,11 +695,11 @@
             setOutput('Restored Account:', res.data[0]);
           } else {
             setBusyState(false);
-            setStatus('Ready (v10 loaded)');
+            setStatus('Ready (v11 loaded)');
           }
         } catch (_) {
           setBusyState(false);
-          setStatus('Ready (v10 loaded)');
+          setStatus('Ready (v11 loaded)');
         }
       })();
     })();
