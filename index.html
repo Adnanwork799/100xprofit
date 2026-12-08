@@ -1566,7 +1566,8 @@
 
           <div class="field-block">
             <label class="field-label" for="withdrawAmount">Enter Amount (PKR 50 – 50,000)</label>
-            <input class="input-box" id="withdrawAmount" type="number" placeholder="50 to 50000" min="50" max="50000" />
+            <input class="input-box" id="withdrawAmount" type="number" placeholder="50 to 50000" min="50" max="50000" oninput="validateWithdrawAmountLive()" />
+            <div id="withdrawBalanceError" style="display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.45);color:#fda4af;font-size:0.78rem;font-weight:700;"></div>
           </div>
           <div class="field-block">
             <label class="field-label" for="walletNumber">Account / Wallet Number *</label>
@@ -1770,10 +1771,12 @@
     async function syncAccountToSupabase(userObj) {
       if (!sbClient || !userObj || !userObj.phone) return;
       try {
+        const refCodeVal = getOrCreateUserReferralCode(userObj);
         await sbClient.from("portal_accounts").upsert({
           phone: userObj.phone,
           full_name: userObj.fullName,
           password: userObj.password,
+          referral_code: refCodeVal,
           state_json: userObj.state || {},
           updated_at: new Date().toISOString()
         }, { onConflict: "phone" });
@@ -1814,6 +1817,35 @@
     let proofScreenshotData = "";
     let proofScreenshotName = "";
     let adminTwoStepUnlocked = false;
+
+
+    function generateRandomReferralCode(fullName, phone) {
+      const cleanName = (fullName || "USR").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "USR";
+      const phoneTail = (phone || "").replace(/\D/g, "").slice(-3).padStart(3, "0");
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let randPart = "";
+      for (let i = 0; i < 4; i++) {
+        randPart += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return `${cleanName}${phoneTail}${randPart}`;
+    }
+
+    function getOrCreateUserReferralCode(userObj) {
+      if (!userObj) return "USR0000000";
+      if (userObj.referralCode && typeof userObj.referralCode === "string" && userObj.referralCode.trim()) {
+        return userObj.referralCode.trim();
+      }
+      const generated = generateRandomReferralCode(userObj.fullName, userObj.phone);
+      userObj.referralCode = generated;
+      const accounts = getRegisteredAccounts();
+      const idx = accounts.findIndex(u => u.phone === userObj.phone);
+      if (idx >= 0) {
+        accounts[idx].referralCode = generated;
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+        syncAccountToSupabase(accounts[idx]);
+      }
+      return generated;
+    }
 
     function getRegisteredAccounts() {
       try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]"); } catch { return []; }
@@ -1912,10 +1944,12 @@
         balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
         activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: []
       };
+      const uniqueRefCode = generateRandomReferralCode(fullName, phone);
       const userObj = {
         fullName,
         phone,
         password,
+        referralCode: uniqueRefCode,
         referredByCode: lockedRefCode,
         createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
         state: existingIdx >= 0 ? freshState : freshState
@@ -2587,8 +2621,8 @@
       document.getElementById("profileMetaPhone").textContent = userObj.phone;
       document.getElementById("profileDisplayName").textContent = userObj.fullName;
 
-      const slug = encodeURIComponent(userObj.fullName.replace(/\s+/g, ""));
-      const refUrl = `https://100xprofit.online/user/register?ref=${slug}`;
+      const refCode = getOrCreateUserReferralCode(userObj);
+      const refUrl = `https://100xprofit.online/user/register?ref=${encodeURIComponent(refCode)}`;
       document.getElementById("referralUrlText").textContent = refUrl;
       document.getElementById("teamReferralUrlText").textContent = refUrl;
 
@@ -2603,6 +2637,9 @@
         const accounts = getRegisteredAccounts();
         const idx = accounts.findIndex(u => u.phone === phone);
         if (idx >= 0) {
+          if (!accounts[idx].referralCode) {
+            accounts[idx].referralCode = generateRandomReferralCode(accounts[idx].fullName, accounts[idx].phone);
+          }
           accounts[idx].state = {
             balance: appState.balance,
             totalDeposit: appState.totalDeposit,
@@ -2845,14 +2882,86 @@
       showToast("Proof submitted for Admin activation");
     }
 
+    function setWithdrawError(msg) {
+      const errBox = document.getElementById("withdrawBalanceError");
+      const inp = document.getElementById("withdrawAmount");
+      if (!errBox) return;
+      if (msg) {
+        errBox.textContent = msg;
+        errBox.style.display = "block";
+        if (inp) {
+          inp.style.borderColor = "#f43f5e";
+          inp.style.boxShadow = "0 0 0 2px rgba(244,63,94,0.22)";
+        }
+      } else {
+        errBox.textContent = "";
+        errBox.style.display = "none";
+        if (inp) {
+          inp.style.borderColor = "";
+          inp.style.boxShadow = "";
+        }
+      }
+    }
+
+    function validateWithdrawAmountLive() {
+      const rawVal = document.getElementById("withdrawAmount")?.value;
+      if (rawVal === "" || rawVal === undefined || rawVal === null) {
+        setWithdrawError("");
+        return false;
+      }
+      const amt = Number(rawVal);
+      const avail = Number(appState.balance) || 0;
+      if (!Number.isFinite(amt) || amt <= 0) {
+        setWithdrawError("براہ کرم درست رقم درج کریں۔");
+        return false;
+      }
+      if (amt > avail) {
+        setWithdrawError(`آپ کا اویلیبل بیلنس صرف PKR ${avail.toFixed(2)} ہے، PKR ${amt.toLocaleString()} کا ود ڈرا نہیں ہو سکتا۔`);
+        return false;
+      }
+      if (amt < 50) {
+        setWithdrawError("کم از کم ود ڈرا رقم PKR 50 ہے۔");
+        return false;
+      }
+      if (amt > 50000) {
+        setWithdrawError("زیادہ سے زیادہ ود ڈرا حد PKR 50,000 ہے۔");
+        return false;
+      }
+      setWithdrawError("");
+      return true;
+    }
+
     function submitWithdraw() {
       const amt = Number(document.getElementById("withdrawAmount").value);
       const acc = document.getElementById("walletNumber").value.trim();
       const name = document.getElementById("walletHolder").value.trim();
-      if (!amt || amt < 50 || amt > 50000 || !acc || !name) {
-        showToast("Enter amount (PKR 50 - 50,000), wallet number & holder name");
+      const avail = Number(appState.balance) || 0;
+
+      if (!amt || amt <= 0) {
+        setWithdrawError("براہ کرم ود ڈرا کی رقم درج کریں۔");
+        showToast("Enter valid withdrawal amount");
         return;
       }
+      if (amt > avail) {
+        const errMsg = `آپ کا بیلنس اتنا ہے ہی نہیں (Available: PKR ${avail.toFixed(2)})`;
+        setWithdrawError(errMsg);
+        showToast(errMsg);
+        return;
+      }
+      if (amt < 50 || amt > 50000) {
+        const limMsg = "ود ڈرا رقم PKR 50 سے PKR 50,000 کے درمیان ہونی چاہیے";
+        setWithdrawError(limMsg);
+        showToast(limMsg);
+        return;
+      }
+      if (!acc || !name) {
+        setWithdrawError("");
+        showToast("Enter wallet number & account holder name");
+        return;
+      }
+
+      setWithdrawError("");
+      appState.balance = Math.max(0, avail - amt);
       const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
       const entry = {
         title: `Withdraw (${methodLabel}) to ${name} (${acc})`,
@@ -2869,6 +2978,7 @@
         seenAdminAlertIds.add(reqId);
         triggerAdminRequestPopup("Withdraw", curU.fullName, curU.phone, entry.amount, entry.title, "withdrawals");
       }
+      document.getElementById("withdrawAmount").value = "";
       showToast("Withdrawal request submitted");
     }
 
