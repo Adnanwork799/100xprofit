@@ -143,43 +143,43 @@
           <button id="tabSignup" type="button" class="tab-btn">Create Account (Signup)</button>
         </div>
 
-        <!-- LOGIN FORM -->
-        <form id="loginForm" autocomplete="on">
+        <!-- LOGIN BOX -->
+        <div id="loginBox">
           <div class="field">
             <label for="loginPhone">Phone Number</label>
-            <input id="loginPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" required />
+            <input id="loginPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" />
           </div>
           <div class="field">
             <label for="loginPassword">Password</label>
-            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Apna password likhein" required />
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Apna password likhein" />
           </div>
           <div class="actions">
-            <button id="btnLogin" type="submit" class="primary">Login</button>
+            <button id="btnLogin" type="button" class="primary">Login</button>
           </div>
-        </form>
+        </div>
 
-        <!-- SIGNUP FORM -->
-        <form id="signupForm" class="hidden" autocomplete="on">
+        <!-- SIGNUP BOX -->
+        <div id="signupBox" class="hidden">
           <div class="field">
             <label for="signupName">Full Name</label>
-            <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Poora naam" required />
+            <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Poora naam" />
           </div>
           <div class="field">
             <label for="signupPhone">Phone Number</label>
-            <input id="signupPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" required />
+            <input id="signupPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" />
           </div>
           <div class="field">
             <label for="signupPassword">Password</label>
-            <input id="signupPassword" name="new-password" type="password" autocomplete="new-password" placeholder="Kam az kam 4 characters" required />
+            <input id="signupPassword" name="new-password" type="password" autocomplete="new-password" placeholder="Kam az kam 4 characters" />
           </div>
           <div class="field">
             <label for="signupRef">Referral Phone / Code (Optional)</label>
             <input id="signupRef" name="referral" type="text" placeholder="Optional" />
           </div>
           <div class="actions">
-            <button id="btnSignup" type="submit" class="blue">Create Account</button>
+            <button id="btnSignup" type="button" class="blue">Create Account</button>
           </div>
-        </form>
+        </div>
       </div>
 
       <!-- LOGGED IN VIEW -->
@@ -187,17 +187,17 @@
         <h3>Active Session</h3>
         <div id="sessionInfo" class="session-box"></div>
 
-        <form id="passwordForm" style="margin-top:14px;">
+        <div id="passwordBox" style="margin-top:14px;">
           <h3>Update / Save Password</h3>
           <div class="field">
             <label for="newPassInput">New Password</label>
-            <input id="newPassInput" name="new-password" type="password" autocomplete="new-password" placeholder="Naya password likhein" required />
+            <input id="newPassInput" name="new-password" type="password" autocomplete="new-password" placeholder="Naya password likhein" />
           </div>
           <div class="actions">
-            <button id="btnPass" type="submit" class="blue">Save New Password</button>
+            <button id="btnPass" type="button" class="blue">Save New Password</button>
             <button id="btnLogout" type="button" class="ghost">Logout</button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
 
@@ -243,20 +243,20 @@
 
     function switchMode(mode) {
       const isLogin = mode === 'login';
-      const loginForm = document.getElementById('loginForm');
-      const signupForm = document.getElementById('signupForm');
+      const loginBox = document.getElementById('loginBox');
+      const signupBox = document.getElementById('signupBox');
       const tabLogin = document.getElementById('tabLogin');
       const tabSignup = document.getElementById('tabSignup');
 
       if (isLogin) {
-        loginForm.classList.remove('hidden');
-        signupForm.classList.add('hidden');
+        loginBox.style.display = 'block';
+        signupBox.style.display = 'none';
         tabLogin.classList.add('active');
         tabSignup.classList.remove('active');
         setStatus('Login mode active');
       } else {
-        loginForm.classList.add('hidden');
-        signupForm.classList.remove('hidden');
+        loginBox.style.display = 'none';
+        signupBox.style.display = 'block';
         tabLogin.classList.remove('active');
         tabSignup.classList.add('active');
         setStatus('Create Account (Signup) mode active');
@@ -268,13 +268,13 @@
       const authSec = document.getElementById('authSection');
       const accSec = document.getElementById('accountSection');
       if (!user) {
-        authSec.classList.remove('hidden');
-        accSec.classList.add('hidden');
+        authSec.style.display = 'block';
+        accSec.style.display = 'none';
         document.getElementById('sessionInfo').innerHTML = '';
         return;
       }
-      authSec.classList.add('hidden');
-      accSec.classList.remove('hidden');
+      authSec.style.display = 'none';
+      accSec.style.display = 'block';
       document.getElementById('sessionInfo').innerHTML =
         '<strong>Name:</strong> ' + escapeHtml(user.full_name || '') + '<br>' +
         '<strong>Phone:</strong> ' + escapeHtml(user.phone || '') + '<br>' +
@@ -323,8 +323,7 @@
       return await sbRest(q);
     }
 
-    async function handleSignup(e) {
-      e.preventDefault();
+    async function handleSignup() {
       if (busy) return;
 
       const fullName = document.getElementById('signupName').value.trim();
@@ -394,8 +393,7 @@
       }
     }
 
-    async function handleLogin(e) {
-      e.preventDefault();
+    async function handleLogin() {
       if (busy) return;
 
       const phone = normalizePhone(document.getElementById('loginPhone').value);
@@ -444,8 +442,7 @@
       }
     }
 
-    async function handlePasswordUpdate(e) {
-      e.preventDefault();
+    async function handlePasswordUpdate() {
       if (busy || !currentUser) return;
 
       const nextPass = document.getElementById('newPassInput').value;
@@ -493,16 +490,36 @@
       setOutput('Session cleared.', {});
     }
 
-    document.getElementById('tabLogin').addEventListener('click', function () {
-      switchMode('login');
-    });
-    document.getElementById('tabSignup').addEventListener('click', function () {
-      switchMode('signup');
-    });
-    document.getElementById('loginForm').addEventListener('submit', handleLogin);
-    document.getElementById('signupForm').addEventListener('submit', handleSignup);
-    document.getElementById('passwordForm').addEventListener('submit', handlePasswordUpdate);
-    document.getElementById('btnLogout').addEventListener('click', handleLogout);
+    function bindEvents() {
+      const tabLogin = document.getElementById('tabLogin');
+      const tabSignup = document.getElementById('tabSignup');
+      const btnLogin = document.getElementById('btnLogin');
+      const btnSignup = document.getElementById('btnSignup');
+      const btnPass = document.getElementById('btnPass');
+      const btnLogout = document.getElementById('btnLogout');
+
+      if (tabLogin) {
+        tabLogin.onclick = function () { switchMode('login'); };
+      }
+      if (tabSignup) {
+        tabSignup.onclick = function () { switchMode('signup'); };
+      }
+      if (btnLogin) {
+        btnLogin.onclick = handleLogin;
+      }
+      if (btnSignup) {
+        btnSignup.onclick = handleSignup;
+      }
+      if (btnPass) {
+        btnPass.onclick = handlePasswordUpdate;
+      }
+      if (btnLogout) {
+        btnLogout.onclick = handleLogout;
+      }
+    }
+
+    bindEvents();
+    switchMode('login');
 
     (async function initOnce() {
       let savedPhone = '';
