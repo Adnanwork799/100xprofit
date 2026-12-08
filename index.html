@@ -208,31 +208,34 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       padding: 10px 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      border: 1px solid transparent;
       background: transparent;
       color: inherit;
       font-size: 0.86rem;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       text-align: left;
+    }
+
+    .drawer-item:hover {
+      background: rgba(148, 163, 184, 0.08);
     }
 
     .drawer-item-left {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 8px;
     }
 
     .drawer-item-ico {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: inherit;
+      opacity: 0.7;
       flex-shrink: 0;
     }
 
@@ -1108,68 +1111,68 @@
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
   <aside class="drawer-panel" id="drawerPanel" aria-label="Menu">
     <div class="drawer-head">
-      <div style="font-weight:900;font-size:0.95rem;">Menu</div>
+      <div style="font-weight:800;font-size:0.94rem;">Menu</div>
       <button class="top-btn" type="button" onclick="closeDrawer()" aria-label="Close Menu">
-        <svg class="ico"><use href="#i-close"/></svg>
+        <svg class="ico ico-sm"><use href="#i-close"/></svg>
       </button>
     </div>
 
     <div class="drawer-section-label">Navigation</div>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('home')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-indigo"><svg class="ico ico-sm"><use href="#i-home"/></svg></span><span>Home</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-home"/></svg></span><span>Home</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('challenge')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-violet"><svg class="ico ico-sm"><use href="#i-award"/></svg></span><span>Plans</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-award"/></svg></span><span>Plans</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('deposit')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-green"><svg class="ico ico-sm"><use href="#i-arrow-down"/></svg></span><span>Deposit</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-arrow-down"/></svg></span><span>Deposit</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('withdraw')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-red"><svg class="ico ico-sm"><use href="#i-arrow-up"/></svg></span><span>Withdraw</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-arrow-up"/></svg></span><span>Withdraw</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('team')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-cyan"><svg class="ico ico-sm"><use href="#i-users"/></svg></span><span>Team</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-users"/></svg></span><span>Team</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('profile')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-amber"><svg class="ico ico-sm"><use href="#i-user"/></svg></span><span>Profile &amp; Password</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-user"/></svg></span><span>Profile &amp; Password</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
 
-    <div class="drawer-section-label">History &amp; Support</div>
+    <div class="drawer-section-label">Records &amp; Support</div>
     <button class="drawer-item" type="button" onclick="openLogsSection('deposits')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-green"><svg class="ico ico-sm"><use href="#i-doc"/></svg></span><span>Deposit History</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-doc"/></svg></span><span>Deposit History</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="openLogsSection('withdrawals')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-red"><svg class="ico ico-sm"><use href="#i-wallet"/></svg></span><span>Withdraw History</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-wallet"/></svg></span><span>Withdraw History</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="openLogsSection('transactions')">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-cyan"><svg class="ico ico-sm"><use href="#i-swap"/></svg></span><span>Transactions</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-swap"/></svg></span><span>Transactions</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="openWhatsAppSupport()">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-violet"><svg class="ico ico-sm"><use href="#i-support"/></svg></span><span>Support</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-support"/></svg></span><span>Support</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
 
     <div id="drawerAdminSection" style="display:none;">
-      <div class="drawer-section-label">Admin Security</div>
+      <div class="drawer-section-label">Administration</div>
       <button class="drawer-item" type="button" onclick="openAdminFromDrawer()">
-        <span class="drawer-item-left"><span class="drawer-item-ico bg-indigo"><svg class="ico ico-sm"><use href="#i-shield"/></svg></span><span>Admin</span></span>
-        <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+        <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-shield"/></svg></span><span>Admin</span></span>
+        <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
       </button>
     </div>
 
     <div class="drawer-section-label">Account</div>
     <button class="drawer-item" type="button" onclick="logoutAccount()">
-      <span class="drawer-item-left"><span class="drawer-item-ico bg-red"><svg class="ico ico-sm"><use href="#i-logout"/></svg></span><span>Logout</span></span>
-      <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-logout"/></svg></span><span>Logout</span></span>
+      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
     </button>
   </aside>
 
@@ -1612,48 +1615,50 @@
       </section>
 
       <section class="screen" id="screen-admin">
-        <div class="card" style="border:1.5px solid rgba(56,189,248,0.45);">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-            <div>
-              <div style="font-weight:900;font-size:1.02rem;">Admin Panel</div>
-              <div class="label-muted" style="font-size:0.74rem;">Authorized Number: 03429668219</div>
-            </div>
-            <button class="preset-btn" type="button" onclick="switchTab('home')">Back Home</button>
+        <div style="margin-bottom:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:1.55rem;font-weight:900;letter-spacing:-0.4px;line-height:1.15;">Admin panel</div>
+            <button class="preset-btn" type="button" style="padding:6px 12px;border-radius:999px;font-size:0.76rem;" onclick="switchTab('home')">Home</button>
           </div>
-
-          <div id="adminFullWorkspace">
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-              <button class="preset-btn" type="button" onclick="setAdminSectionTab('users')">All Users</button>
-              <button class="preset-btn" type="button" onclick="setAdminSectionTab('active_users')">Active Users</button>
-              <button class="preset-btn" type="button" onclick="setAdminSectionTab('no_deposit')">No Deposit Users</button>
-              <button class="preset-btn" type="button" onclick="setAdminSectionTab('manual_deposit')">Manual Deposit</button>
-              <button class="preset-btn" type="button" onclick="setAdminSectionTab('deposits')">Deposit Requests</button>
-              <button class="preset-btn" type="button" onclick="setAdminSectionTab('withdrawals')">Withdraw Requests</button>
-              <button class="preset-btn" type="button" onclick="runDuePlanCyclesFromUI()">Run 24h Cycles</button>
-            </div>
-
-            <div id="adminManualDepositPanel" style="display:none;margin-bottom:14px;padding:12px;border-radius:16px;border:1px solid rgba(148,163,184,0.2);background:rgba(15,23,42,0.18);">
-              <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Manually Add Deposit to Any User</div>
-              <div class="field-block">
-                <label class="field-label" for="adminManualUserSelect">Select User</label>
-                <select class="input-box" id="adminManualUserSelect"></select>
-              </div>
-              <div class="field-block">
-                <label class="field-label" for="adminManualDepositAmount">Deposit Amount (PKR)</label>
-                <input class="input-box" id="adminManualDepositAmount" type="number" min="1" placeholder="Enter amount e.g. 200" />
-              </div>
-              <div class="field-block">
-                <label class="field-label" for="adminManualPlanSelect">Optional Fixed Plan</label>
-                <select class="input-box" id="adminManualPlanSelect">
-                  <option value="">Credit Balance Only</option>
-                </select>
-              </div>
-              <button class="grad-btn-wide" type="button" onclick="adminAddManualDeposit()">Add Deposit Now</button>
-            </div>
-
-            <div id="adminDynamicContent" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="label-muted" style="font-size:0.84rem;margin-top:6px;">
+            Review members, approve deposits &amp; withdrawals, add manual deposits, and manage accounts.
+          </div>
+          <div style="margin-top:12px;">
+            <button type="button" onclick="refreshAdminWorkspace()" style="background:#3b82f6;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:0.84rem;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(59,130,246,0.28);">
+              Refresh
+            </button>
           </div>
         </div>
+
+        <div id="adminTabBar" style="display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none;">
+          <button type="button" id="admTab-overview" onclick="setAdminSectionTab('overview')" style="border:none;border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:800;white-space:nowrap;cursor:pointer;background:#3b82f6;color:#fff;">Overview</button>
+          <button type="button" id="admTab-members" onclick="setAdminSectionTab('members')" style="border:1px solid rgba(148,163,184,0.22);border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:700;white-space:nowrap;cursor:pointer;background:rgba(15,23,42,0.55);color:#cbd5e1;">Members</button>
+          <button type="button" id="admTab-withdrawals" onclick="setAdminSectionTab('withdrawals')" style="border:1px solid rgba(148,163,184,0.22);border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:700;white-space:nowrap;cursor:pointer;background:rgba(15,23,42,0.55);color:#cbd5e1;">Withdrawals</button>
+          <button type="button" id="admTab-deposits" onclick="setAdminSectionTab('deposits')" style="border:1px solid rgba(148,163,184,0.22);border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:700;white-space:nowrap;cursor:pointer;background:rgba(15,23,42,0.55);color:#cbd5e1;">Deposits</button>
+          <button type="button" id="admTab-manual_deposit" onclick="setAdminSectionTab('manual_deposit')" style="border:1px solid rgba(148,163,184,0.22);border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:700;white-space:nowrap;cursor:pointer;background:rgba(15,23,42,0.55);color:#cbd5e1;">Manual Deposit</button>
+          <button type="button" onclick="runDuePlanCyclesFromUI()" style="border:1px solid rgba(148,163,184,0.22);border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:700;white-space:nowrap;cursor:pointer;background:rgba(15,23,42,0.55);color:#cbd5e1;">24h Cycles</button>
+        </div>
+
+        <div id="adminManualDepositPanel" style="display:none;padding:16px;border-radius:20px;border:1px solid rgba(148,163,184,0.18);background:rgba(14,23,48,0.85);">
+          <div style="font-weight:900;font-size:0.98rem;margin-bottom:10px;">Manual Deposit &amp; Plan Activation</div>
+          <div class="field-block">
+            <label class="field-label" for="adminManualUserSelect">Select Member</label>
+            <select class="input-box" id="adminManualUserSelect"></select>
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="adminManualDepositAmount">Amount (PKR)</label>
+            <input class="input-box" id="adminManualDepositAmount" type="number" min="1" placeholder="Enter amount e.g. 200" />
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="adminManualPlanSelect">Fixed Plan (Optional)</label>
+            <select class="input-box" id="adminManualPlanSelect">
+              <option value="">Credit Balance Only</option>
+            </select>
+          </div>
+          <button class="grad-btn-wide" type="button" onclick="adminAddManualDeposit()">Apply Manual Deposit</button>
+        </div>
+
+        <div id="adminDynamicContent" style="display:flex;flex-direction:column;gap:12px;"></div>
       </section>
 
       <section class="screen" id="screen-logs">
@@ -1943,7 +1948,9 @@
 
     const ADMIN_2FA_SETUP_KEY = "ab_admin_2fa_pin_03429668219";
     let forceTwoStepSetupMode = false;
-    let activeAdminTab = "users";
+    let activeAdminTab = "overview";
+    let adminMemberFilter = "all";
+    let adminMemberSearch = "";
     let selectedAdminUserPhone = "";
 
     function isAdminAccountLoggedIn() {
@@ -1959,7 +1966,7 @@
       }
       adminTwoStepUnlocked = true;
       switchTab("admin");
-      setAdminSectionTab("users");
+      setAdminSectionTab("overview");
     }
 
     function refreshAdminVisibility(userObj) {
@@ -1972,18 +1979,42 @@
       }
     }
 
+    function styleAdminTabs() {
+      const tabs = ["overview", "members", "withdrawals", "deposits", "manual_deposit"];
+      tabs.forEach(t => {
+        const el = document.getElementById("admTab-" + t);
+        if (!el) return;
+        const active = activeAdminTab === t;
+        el.style.background = active ? "#3b82f6" : "rgba(15,23,42,0.55)";
+        el.style.color = active ? "#ffffff" : "#cbd5e1";
+        el.style.border = active ? "none" : "1px solid rgba(148,163,184,0.22)";
+        el.style.fontWeight = active ? "800" : "700";
+      });
+    }
+
     function setAdminSectionTab(tabKey) {
       if (!isAdminAccountLoggedIn()) {
         showToast("Admin access denied");
         return;
       }
       activeAdminTab = tabKey;
+      styleAdminTabs();
       const manualBox = document.getElementById("adminManualDepositPanel");
       if (manualBox) {
         manualBox.style.display = tabKey === "manual_deposit" ? "block" : "none";
       }
       populateAdminSelectors();
       renderAdminWorkspace();
+    }
+
+    function refreshAdminWorkspace() {
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin access denied");
+        return;
+      }
+      populateAdminSelectors();
+      renderAdminWorkspace();
+      showToast("Admin data refreshed");
     }
 
     function populateAdminSelectors() {
@@ -2016,8 +2047,81 @@
     }
 
     function selectAdminUserForDetails(phone) {
-      selectedAdminUserPhone = phone;
+      selectedAdminUserPhone = selectedAdminUserPhone === phone ? "" : phone;
       renderAdminWorkspace();
+    }
+
+    function setAdminMemberFilter(filterKey) {
+      adminMemberFilter = filterKey;
+      renderAdminWorkspace();
+    }
+
+    function onAdminMemberSearch(val) {
+      adminMemberSearch = (val || "").trim().toLowerCase();
+      renderAdminWorkspace();
+    }
+
+    function renderAdminOverview(wrap, accounts) {
+      const totalMembers = accounts.length;
+      const blockedCount = accounts.filter(u => Boolean(u.isBlocked)).length;
+      let totalDepositsSum = 0;
+      let totalPaidOutSum = 0;
+      let pendingWithdrawalsCount = 0;
+      let pendingWithdrawalsSum = 0;
+      let pendingDepositsCount = 0;
+
+      accounts.forEach(u => {
+        const st = u.state || {};
+        totalDepositsSum += Number(st.totalDeposit) || 0;
+        totalPaidOutSum += Number(st.totalWithdraw) || 0;
+
+        const wds = Array.isArray(st.withdrawals) ? st.withdrawals : [];
+        wds.forEach(w => {
+          if (String(w.status || "").toLowerCase().includes("pending")) {
+            pendingWithdrawalsCount += 1;
+            pendingWithdrawalsSum += Number(w.amount) || 0;
+          }
+        });
+
+        const deps = Array.isArray(st.deposits) ? st.deposits : [];
+        deps.forEach(d => {
+          if (String(d.status || "").toLowerCase().includes("pending")) {
+            pendingDepositsCount += 1;
+          }
+        });
+      });
+
+      wrap.innerHTML = `
+        <div style="border-radius:20px;padding:18px;border:1px solid rgba(148,163,184,0.16);background:rgba(13,22,46,0.92);">
+          <div style="font-size:0.92rem;color:#94a3b8;font-weight:600;">Members</div>
+          <div style="font-size:2rem;font-weight:900;line-height:1.15;margin:6px 0 4px;">${totalMembers}</div>
+          <div style="font-size:0.84rem;color:#64748b;">${blockedCount} blocked</div>
+        </div>
+
+        <div style="border-radius:20px;padding:18px;border:1px solid rgba(148,163,184,0.16);background:rgba(13,22,46,0.92);">
+          <div style="font-size:0.92rem;color:#94a3b8;font-weight:600;">Total deposits</div>
+          <div style="font-size:2rem;font-weight:900;line-height:1.15;margin:6px 0 0;">PKR ${totalDepositsSum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+
+        <div style="border-radius:20px;padding:18px;border:1px solid rgba(148,163,184,0.16);background:linear-gradient(135deg,rgba(13,22,46,0.95),rgba(120,72,18,0.22));">
+          <div style="font-size:0.92rem;color:#94a3b8;font-weight:600;">Paid out</div>
+          <div style="font-size:2rem;font-weight:900;line-height:1.15;margin:6px 0 0;">PKR ${totalPaidOutSum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+
+        <div style="border-radius:20px;padding:18px;border:1px solid rgba(148,163,184,0.16);background:linear-gradient(160deg,rgba(13,22,46,0.95),rgba(6,182,212,0.14));">
+          <div style="font-size:0.92rem;color:#94a3b8;font-weight:600;">Pending withdrawals</div>
+          <div style="font-size:2rem;font-weight:900;line-height:1.15;margin:6px 0 4px;">${pendingWithdrawalsCount}</div>
+          <div style="font-size:0.86rem;color:#94a3b8;">PKR ${pendingWithdrawalsSum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+        </div>
+
+        <div style="border-radius:20px;padding:18px;border:1px solid rgba(148,163,184,0.16);background:rgba(13,22,46,0.92);display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <div>
+            <div style="font-size:1.05rem;font-weight:900;">Pending approvals</div>
+            <div style="font-size:0.84rem;color:#94a3b8;margin-top:4px;">${pendingDepositsCount} deposit &amp; ${pendingWithdrawalsCount} withdrawal requests</div>
+          </div>
+          <button type="button" onclick="setAdminSectionTab('deposits')" style="background:#3b82f6;color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:0.84rem;font-weight:800;cursor:pointer;">Open</button>
+        </div>
+      `;
     }
 
     function renderAdminWorkspace() {
@@ -2025,6 +2129,10 @@
       if (!wrap) return;
       const accounts = getRegisteredAccounts();
 
+      if (activeAdminTab === "overview") {
+        renderAdminOverview(wrap, accounts);
+        return;
+      }
       if (activeAdminTab === "deposits") {
         renderAdminDepositsList(wrap, accounts);
         return;
@@ -2034,82 +2142,99 @@
         return;
       }
 
-      let filteredUsers = accounts;
-      if (activeAdminTab === "active_users") {
-        filteredUsers = accounts.filter(u => {
-          const st = u.state || {};
-          return !u.isBlocked && ((Number(st.totalDeposit) || 0) > 0 || (Array.isArray(st.activePlans) && st.activePlans.length > 0));
-        });
-      } else if (activeAdminTab === "no_deposit") {
-        filteredUsers = accounts.filter(u => {
-          const st = u.state || {};
-          return (Number(st.totalDeposit) || 0) <= 0 && (!Array.isArray(st.deposits) || st.deposits.length === 0);
-        });
-      }
-
-      wrap.innerHTML = "";
-      if (!filteredUsers.length) {
-        wrap.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No users found in this category.</div>`;
-        return;
-      }
-
-      filteredUsers.forEach(u => {
+      const filteredUsers = accounts.filter(u => {
         const st = u.state || {};
-        const bal = Number(st.balance) || 0;
         const dep = Number(st.totalDeposit) || 0;
-        const wd = Number(st.totalWithdraw) || 0;
-        const plansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
-        const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleString() : "—";
+        const hasDeposit = dep > 0 || (Array.isArray(st.activePlans) && st.activePlans.length > 0);
         const isBlocked = Boolean(u.isBlocked);
-        const isSelfAdmin = u.phone === ADMIN_AUTHORIZED_PHONE;
-        const hasDeposit = dep > 0;
-        const isExpanded = selectedAdminUserPhone === u.phone;
 
-        const item = document.createElement("div");
-        item.className = "log-item";
-        item.style.cssText = "flex-direction:column;align-items:stretch;gap:8px;cursor:pointer;";
-        item.innerHTML = `
-          <div onclick="selectAdminUserForDetails('${u.phone}')" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div>
-              <div style="font-weight:900;font-size:0.9rem;">${u.fullName}</div>
-              <div class="label-muted" style="font-size:0.74rem;">Number: <strong>${u.phone}</strong> • ${hasDeposit ? "Deposited" : "No Deposit"}</div>
-              <div class="label-muted" style="font-size:0.72rem;">Joined: ${joinedDate}</div>
-            </div>
-            <span class="status-pill" style="${isBlocked ? "background:rgba(244,63,94,0.2);color:#fb7185;" : ""}">${isBlocked ? "Blocked" : (hasDeposit ? "Active User" : "No Deposit")}</span>
-          </div>
-          ${isExpanded ? `
-            <div style="padding:10px;border-radius:12px;background:rgba(15,23,42,0.25);border:1px solid rgba(148,163,184,0.16);font-size:0.76rem;display:flex;flex-direction:column;gap:4px;">
-              <div><strong>Name:</strong> ${u.fullName}</div>
-              <div><strong>Phone:</strong> ${u.phone}</div>
-              <div><strong>Date Joined:</strong> ${joinedDate}</div>
-              <div><strong>Balance:</strong> PKR ${bal.toLocaleString()}</div>
-              <div><strong>Total Deposit:</strong> PKR ${dep.toLocaleString()}</div>
-              <div><strong>Total Withdraw:</strong> PKR ${wd.toLocaleString()}</div>
-              <div><strong>Active Plans:</strong> ${plansCount}</div>
-              <div><strong>Status:</strong> ${isBlocked ? "Blocked" : "Active"}</div>
-            </div>
-          ` : ""}
-          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;">
-            <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="selectAdminUserForDetails('${u.phone}')">
-              ${isExpanded ? "Hide Details" : "View Details"}
-            </button>
-            <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="quickSelectManualDepositUser('${u.phone}')">
-              Manual Deposit
-            </button>
-            ${!isSelfAdmin ? `
-              <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="toggleBlockUserByPhone('${u.phone}')">
-                ${isBlocked ? "Unblock" : "Block"}
-              </button>
-            ` : ""}
-          </div>
-        `;
-        wrap.appendChild(item);
+        if (adminMemberFilter === "active" && (isBlocked || !hasDeposit)) return false;
+        if (adminMemberFilter === "no_deposit" && (hasDeposit || (Array.isArray(st.deposits) && st.deposits.length > 0))) return false;
+        if (adminMemberFilter === "blocked" && !isBlocked) return false;
+
+        if (adminMemberSearch) {
+          const hay = `${u.fullName || ""} ${u.phone || ""}`.toLowerCase();
+          if (!hay.includes(adminMemberSearch)) return false;
+        }
+        return true;
       });
+
+      const pillStyle = (active) =>
+        `border:none;border-radius:999px;padding:6px 14px;font-size:0.8rem;font-weight:800;cursor:pointer;background:${active ? "#f59e0b" : "rgba(30,41,59,0.85)"};color:${active ? "#0f172a" : "#cbd5e1"};`;
+
+      let htmlOut = `
+        <div style="border-radius:20px;padding:16px;border:1px solid rgba(148,163,184,0.16);background:rgba(13,22,46,0.92);display:flex;flex-direction:column;gap:12px;">
+          <input class="input-box" type="text" value="${adminMemberSearch.replace(/"/g, "&quot;")}" oninput="onAdminMemberSearch(this.value)" placeholder="Search name or phone number" style="padding:12px 14px;border-radius:14px;" />
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" style="${pillStyle(adminMemberFilter === "all")}" onclick="setAdminMemberFilter('all')">All</button>
+            <button type="button" style="${pillStyle(adminMemberFilter === "active")}" onclick="setAdminMemberFilter('active')">Active</button>
+            <button type="button" style="${pillStyle(adminMemberFilter === "no_deposit")}" onclick="setAdminMemberFilter('no_deposit')">No Deposit</button>
+            <button type="button" style="${pillStyle(adminMemberFilter === "blocked")}" onclick="setAdminMemberFilter('blocked')">Blocked</button>
+          </div>
+          <div style="font-size:0.84rem;color:#94a3b8;">${filteredUsers.length} of ${accounts.length} members</div>
+      `;
+
+      if (!filteredUsers.length) {
+        htmlOut += `<div class="label-muted" style="font-size:0.82rem;padding:8px 0;">No matching members found.</div>`;
+      } else {
+        filteredUsers.forEach(u => {
+          const st = u.state || {};
+          const bal = Number(st.balance) || 0;
+          const dep = Number(st.totalDeposit) || 0;
+          const wd = Number(st.totalWithdraw) || 0;
+          const plansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
+          const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-CA") : "—";
+          const isBlocked = Boolean(u.isBlocked);
+          const isSelfAdmin = u.phone === ADMIN_AUTHORIZED_PHONE;
+          const hasDeposit = dep > 0 || plansCount > 0;
+          const isExpanded = selectedAdminUserPhone === u.phone;
+          const initial = (u.fullName || "U").trim().charAt(0).toUpperCase() || "U";
+          const badgeLabel = isBlocked ? "BLOCKED" : (hasDeposit ? "ACTIVE" : "NO DEPOSIT");
+          const badgeStyle = isBlocked
+            ? "background:rgba(244,63,94,0.18);color:#fb7185;"
+            : (hasDeposit ? "background:rgba(16,185,129,0.16);color:#34d399;" : "background:rgba(148,163,184,0.16);color:#cbd5e1;");
+
+          htmlOut += `
+            <div style="padding:12px 4px;border-top:1px solid rgba(148,163,184,0.12);display:flex;flex-direction:column;gap:8px;">
+              <div onclick="selectAdminUserForDetails('${u.phone}')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
+                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                  <div style="width:42px;height:42px;border-radius:50%;background:#3b82f6;color:#fff;font-weight:900;font-size:0.95rem;display:grid;place-items:center;flex-shrink:0;">${initial}</div>
+                  <div style="min-width:0;">
+                    <div style="font-weight:800;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.fullName}</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.phone} • joined ${joinedDate}</div>
+                  </div>
+                </div>
+                <span style="font-size:0.7rem;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:0.4px;flex-shrink:0;${badgeStyle}">${badgeLabel}</span>
+              </div>
+              ${isExpanded ? `
+                <div style="padding:12px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);font-size:0.8rem;display:flex;flex-direction:column;gap:4px;">
+                  <div><strong>Name:</strong> ${u.fullName}</div>
+                  <div><strong>Number:</strong> ${u.phone}</div>
+                  <div><strong>Joined:</strong> ${joinedDate}</div>
+                  <div><strong>Deposit Status:</strong> ${hasDeposit ? "Deposited" : "No Deposit"}</div>
+                  <div><strong>Balance:</strong> PKR ${bal.toLocaleString()}</div>
+                  <div><strong>Total Deposit:</strong> PKR ${dep.toLocaleString()}</div>
+                  <div><strong>Total Withdraw:</strong> PKR ${wd.toLocaleString()}</div>
+                  <div><strong>Active Plans:</strong> ${plansCount}</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+                    <button class="preset-btn" type="button" style="padding:6px 12px;font-size:0.74rem;" onclick="quickSelectManualDepositUser('${u.phone}')">Manual Deposit</button>
+                    ${!isSelfAdmin ? `<button class="preset-btn" type="button" style="padding:6px 12px;font-size:0.74rem;" onclick="toggleBlockUserByPhone('${u.phone}')">${isBlocked ? "Unblock User" : "Block User"}</button>` : ""}
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        });
+      }
+
+      htmlOut += `</div>`;
+      wrap.innerHTML = htmlOut;
     }
 
     function quickSelectManualDepositUser(phone) {
       selectedAdminUserPhone = phone;
       activeAdminTab = "manual_deposit";
+      styleAdminTabs();
       const manualBox = document.getElementById("adminManualDepositPanel");
       if (manualBox) manualBox.style.display = "block";
       populateAdminSelectors();
@@ -2119,7 +2244,7 @@
     }
 
     function renderAdminDepositsList(wrap, accounts) {
-      wrap.innerHTML = "";
+      wrap.innerHTML = `<div style="font-weight:900;font-size:1rem;">Recent deposits</div>`;
       let foundAny = false;
       accounts.forEach((u, uIdx) => {
         const deps = (u.state && Array.isArray(u.state.deposits)) ? u.state.deposits : [];
@@ -2128,24 +2253,24 @@
           const isPending = String(d.status || "").toLowerCase().includes("pending");
           const row = document.createElement("div");
           row.className = "log-item";
-          row.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
+          row.style.cssText = "flex-direction:column;align-items:stretch;gap:8px;padding:14px;border-radius:18px;";
           row.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
-                <div style="font-weight:800;">${u.fullName} (${u.phone})</div>
-                <div class="label-muted" style="font-size:0.74rem;">${d.title}</div>
-                <div class="label-muted" style="font-size:0.7rem;">Time: ${d.time || "—"}</div>
+                <div style="font-weight:800;">${u.fullName} • ${u.phone}</div>
+                <div class="label-muted" style="font-size:0.76rem;">${d.title}</div>
+                <div class="label-muted" style="font-size:0.72rem;">${d.time || "—"}</div>
               </div>
               <div style="text-align:right;">
                 <div style="font-weight:900;">PKR ${Number(d.amount || 0).toLocaleString()}</div>
                 <span class="status-pill">${d.status}</span>
               </div>
             </div>
-            ${d.screenshot ? `<img src="${d.screenshot}" alt="Proof" style="max-width:100%;max-height:160px;border-radius:10px;object-fit:contain;" />` : ""}
+            ${d.screenshot ? `<img src="${d.screenshot}" alt="Proof" style="max-width:100%;max-height:170px;border-radius:12px;object-fit:contain;" />` : ""}
             ${isPending ? `
               <div style="display:flex;justify-content:flex-end;gap:8px;">
-                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminApproveUserDeposit(${uIdx}, ${dIdx})">Approve Deposit</button>
-                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminRejectUserDeposit(${uIdx}, ${dIdx})">Reject</button>
+                <button class="preset-btn" type="button" style="padding:6px 12px;font-size:0.74rem;" onclick="adminApproveUserDeposit(${uIdx}, ${dIdx})">Approve</button>
+                <button class="preset-btn" type="button" style="padding:6px 12px;font-size:0.74rem;" onclick="adminRejectUserDeposit(${uIdx}, ${dIdx})">Reject</button>
               </div>
             ` : ""}
           `;
@@ -2153,7 +2278,7 @@
         });
       });
       if (!foundAny) {
-        wrap.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No deposit requests found.</div>`;
+        wrap.innerHTML += `<div class="card" style="padding:18px;"><div style="font-weight:800;">Recent deposits</div><div class="label-muted" style="font-size:0.82rem;margin-top:6px;">No deposit requests yet.</div></div>`;
       }
     }
 
@@ -2222,13 +2347,13 @@
           const isPending = String(w.status || "").toLowerCase().includes("pending");
           const row = document.createElement("div");
           row.className = "log-item";
-          row.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
+          row.style.cssText = "flex-direction:column;align-items:stretch;gap:8px;padding:14px;border-radius:18px;";
           row.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
-                <div style="font-weight:800;">${u.fullName} (${u.phone})</div>
-                <div class="label-muted" style="font-size:0.74rem;">${w.title}</div>
-                <div class="label-muted" style="font-size:0.7rem;">Time: ${w.time || "—"}</div>
+                <div style="font-weight:800;">${u.fullName} • ${u.phone}</div>
+                <div class="label-muted" style="font-size:0.76rem;">${w.title}</div>
+                <div class="label-muted" style="font-size:0.72rem;">${w.time || "—"}</div>
               </div>
               <div style="text-align:right;">
                 <div style="font-weight:900;">PKR ${Number(w.amount || 0).toLocaleString()}</div>
@@ -2237,8 +2362,8 @@
             </div>
             ${isPending ? `
               <div style="display:flex;justify-content:flex-end;gap:8px;">
-                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminApproveUserWithdraw(${uIdx}, ${wIdx})">Approve Withdraw</button>
-                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminRejectUserWithdraw(${uIdx}, ${wIdx})">Reject</button>
+                <button class="preset-btn" type="button" style="padding:6px 12px;font-size:0.74rem;" onclick="adminApproveUserWithdraw(${uIdx}, ${wIdx})">Approve</button>
+                <button class="preset-btn" type="button" style="padding:6px 12px;font-size:0.74rem;" onclick="adminRejectUserWithdraw(${uIdx}, ${wIdx})">Reject</button>
               </div>
             ` : ""}
           `;
@@ -2246,7 +2371,7 @@
         });
       });
       if (!foundAny) {
-        wrap.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No withdrawal requests found.</div>`;
+        wrap.innerHTML = `<div class="card" style="padding:18px;"><div style="font-weight:900;font-size:1.05rem;">Pending withdrawals</div><div class="label-muted" style="font-size:0.84rem;margin-top:8px;">No pending withdrawals.</div></div>`;
       }
     }
 
