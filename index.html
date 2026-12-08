@@ -1146,44 +1146,44 @@
         <span style="font-size:0.7rem;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(16,185,129,0.16);color:#34d399;white-space:nowrap;">Secure Future</span>
       </div>
 
-      <div id="authSignupForm">
+      <form id="authSignupForm" action="#signup" method="post" onsubmit="event.preventDefault(); handleSignupSubmit();">
         <div class="field-block">
           <label class="field-label" for="signupFullName">Full Name *</label>
-          <input class="input-box" id="signupFullName" type="text" placeholder="Enter your full name" autocomplete="name" />
+          <input class="input-box" id="signupFullName" name="name" type="text" placeholder="Enter your full name" autocomplete="name" />
         </div>
         <div class="field-block">
           <label class="field-label" for="signupPhone">Phone Number *</label>
-          <input class="input-box" id="signupPhone" type="tel" placeholder="03XXXXXXXXX" autocomplete="tel" />
+          <input class="input-box" id="signupPhone" name="username" type="tel" placeholder="03XXXXXXXXX" autocomplete="tel username" />
         </div>
         <div class="field-block">
           <label class="field-label" for="signupPassword">Password *</label>
-          <input class="input-box" id="signupPassword" type="password" placeholder="Create password" autocomplete="new-password" />
+          <input class="input-box" id="signupPassword" name="password" type="password" placeholder="Create password" autocomplete="new-password" />
         </div>
         <div class="field-block">
           <label class="field-label" for="signupConfirmPassword">Confirm Password *</label>
-          <input class="input-box" id="signupConfirmPassword" type="password" placeholder="Confirm password" autocomplete="new-password" />
+          <input class="input-box" id="signupConfirmPassword" name="confirm_password" type="password" placeholder="Confirm password" autocomplete="new-password" />
         </div>
         <div class="field-block" id="signupReferralBlock">
           <label class="field-label" for="signupReferralCode">Referred By (Locked)</label>
-          <input class="input-box" id="signupReferralCode" type="text" value="DIRECT" readonly aria-readonly="true" tabindex="-1" style="background:rgba(15,23,42,0.55);border-style:dashed;color:#38bdf8;font-weight:800;cursor:not-allowed;user-select:none;" />
+          <input class="input-box" id="signupReferralCode" name="referral_code" type="text" value="DIRECT" readonly aria-readonly="true" tabindex="-1" style="background:rgba(15,23,42,0.55);border-style:dashed;color:#38bdf8;font-weight:800;cursor:not-allowed;user-select:none;" />
         </div>
-        <button class="grad-btn-wide" type="button" onclick="handleSignupSubmit()">Create Account (Sign Up)</button>
+        <button class="grad-btn-wide" type="submit">Create Account (Sign Up)</button>
         <div style="text-align:center;margin-top:12px;font-size:0.82rem;color:#94a3b8;">
           You already have an account?
           <button type="button" onclick="setAuthMode('login')" style="background:none;border:none;color:#38bdf8;font-weight:800;cursor:pointer;text-decoration:underline;">Login</button>
         </div>
-      </div>
+      </form>
 
-      <div id="authLoginForm" style="display:none;">
+      <form id="authLoginForm" action="#login" method="post" onsubmit="event.preventDefault(); handleLoginSubmit();" style="display:none;">
         <div class="field-block">
           <label class="field-label" for="loginPhone">Phone Number *</label>
-          <input class="input-box" id="loginPhone" type="tel" placeholder="03XXXXXXXXX" autocomplete="tel" />
+          <input class="input-box" id="loginPhone" name="username" type="tel" placeholder="03XXXXXXXXX" autocomplete="tel username" />
         </div>
         <div class="field-block">
           <label class="field-label" for="loginPassword">Password *</label>
-          <input class="input-box" id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password" />
+          <input class="input-box" id="loginPassword" name="password" type="password" placeholder="Enter password" autocomplete="current-password" />
         </div>
-        <button class="grad-btn-wide" type="button" onclick="handleLoginSubmit()">Login to Account</button>
+        <button class="grad-btn-wide" type="submit">Login to Account</button>
         <div style="text-align:center;margin-top:10px;font-size:0.78rem;color:#94a3b8;">
           Forgot password?
           <button type="button" onclick="handleResetPasswordByPhone()" style="background:none;border:none;color:#38bdf8;font-weight:800;cursor:pointer;text-decoration:underline;">Reset Password</button>
@@ -1192,7 +1192,7 @@
           New here? Begin your journey —
           <button type="button" onclick="setAuthMode('signup')" style="background:none;border:none;color:#38bdf8;font-weight:800;cursor:pointer;text-decoration:underline;">Sign Up</button>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -1752,6 +1752,7 @@
       if (!sbClient || !userObj || !userObj.phone) return;
       try {
         const refCodeVal = getOrCreateUserReferralCode(userObj);
+        const st = userObj.state || {};
         await sbClient.from("portal_accounts").upsert({
           phone: userObj.phone,
           full_name: userObj.fullName,
@@ -1759,11 +1760,118 @@
           referral_code: refCodeVal,
           referred_by_code: userObj.referredByCode || null,
           profile_photo: getCurrentUserAvatar(userObj) || null,
-          state_json: userObj.state || {},
+          state_json: st,
           updated_at: new Date().toISOString()
         }, { onConflict: "phone" });
+
+        // Also sync deposit entries to a dedicated deposit_requests table if available
+        const deps = Array.isArray(st.deposits) ? st.deposits : [];
+        if (deps.length > 0) {
+          const latest = deps[0];
+          if (latest && latest.id) {
+            await sbClient.from("deposit_requests").upsert({
+              id: String(latest.id),
+              user_phone: userObj.phone,
+              user_name: userObj.fullName || "Member",
+              trx_id: latest.trxId || "",
+              title: latest.title || "Deposit",
+              amount: Number(latest.amount) || 0,
+              status: latest.status || "Pending Admin Activation",
+              created_time: latest.time || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+              screenshot: latest.screenshot || null,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "id" });
+          }
+        }
       } catch (err) {
         console.warn("Supabase upsert note:", err);
+      }
+    }
+
+    async function pullRemoteAccountsAndDepositsIntoLocal() {
+      if (!sbClient) return;
+      try {
+        const localAccounts = getRegisteredAccounts();
+        const byPhone = new Map(localAccounts.map(u => [u.phone, u]));
+
+        const { data: remoteAccs } = await sbClient.from("portal_accounts").select("*");
+        if (Array.isArray(remoteAccs)) {
+          remoteAccs.forEach(r => {
+            if (!r || !r.phone) return;
+            const existing = byPhone.get(r.phone);
+            const remoteState = r.state_json || {};
+            if (!existing) {
+              byPhone.set(r.phone, {
+                fullName: r.full_name || "Member",
+                phone: r.phone,
+                password: r.password || "",
+                referralCode: r.referral_code || "",
+                referredByCode: r.referred_by_code || null,
+                profilePhoto: r.profile_photo || remoteState.profilePhoto || "",
+                createdAt: r.updated_at || new Date().toISOString(),
+                state: remoteState
+              });
+            } else {
+              existing.state = existing.state || {};
+              const locDeps = Array.isArray(existing.state.deposits) ? existing.state.deposits : [];
+              const remDeps = Array.isArray(remoteState.deposits) ? remoteState.deposits : [];
+              const mergedMap = new Map();
+              [...remDeps, ...locDeps].forEach((d, i) => {
+                const key = String(d.id || d.trxId || `${d.title}_${d.amount}_${i}`);
+                mergedMap.set(key, d);
+              });
+              existing.state.deposits = Array.from(mergedMap.values());
+              if (!existing.state.totalDeposit && remoteState.totalDeposit) {
+                existing.state.totalDeposit = Number(remoteState.totalDeposit) || 0;
+              }
+              if (!existing.state.balance && remoteState.balance) {
+                existing.state.balance = Number(remoteState.balance) || 0;
+              }
+              byPhone.set(r.phone, existing);
+            }
+          });
+        }
+
+        const { data: remoteDeps } = await sbClient.from("deposit_requests").select("*");
+        if (Array.isArray(remoteDeps)) {
+          remoteDeps.forEach(rd => {
+            if (!rd || !rd.user_phone) return;
+            const acc = byPhone.get(rd.user_phone);
+            if (!acc) return;
+            acc.state = acc.state || {};
+            acc.state.deposits = Array.isArray(acc.state.deposits) ? acc.state.deposits : [];
+            const exists = acc.state.deposits.some(d =>
+              (rd.id && String(d.id) === String(rd.id)) ||
+              (rd.trx_id && d.trxId && String(d.trxId) === String(rd.trx_id))
+            );
+            if (!exists) {
+              acc.state.deposits.unshift({
+                id: rd.id,
+                trxId: rd.trx_id || "",
+                userPhone: rd.user_phone,
+                userName: rd.user_name || acc.fullName || "Member",
+                title: rd.title || "Deposit Request",
+                amount: Number(rd.amount) || 0,
+                status: rd.status || "Pending Admin Activation",
+                time: rd.created_time || "",
+                screenshot: rd.screenshot || ""
+              });
+            }
+          });
+        }
+
+        const mergedList = Array.from(byPhone.values());
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedList));
+
+        const curPhone = getCurrentUserPhone();
+        const curAcc = mergedList.find(u => u.phone === curPhone);
+        if (curAcc && curAcc.state) {
+          appState.deposits = Array.isArray(curAcc.state.deposits) ? curAcc.state.deposits : appState.deposits;
+          appState.balance = Number(curAcc.state.balance) || appState.balance;
+          appState.totalDeposit = Number(curAcc.state.totalDeposit) || appState.totalDeposit;
+        }
+      } catch (err) {
+        console.warn("Remote sync note:", err);
       }
     }
 
@@ -2116,7 +2224,9 @@
 
         resetWorkspaceForFreshSession();
         localStorage.setItem(CURRENT_USER_KEY, acc.phone);
-        loadUserStateIntoApp(acc);
+        await pullRemoteAccountsAndDepositsIntoLocal();
+        const refreshedAcc = getRegisteredAccounts().find(u => u.phone === acc.phone) || acc;
+        loadUserStateIntoApp(refreshedAcc);
         switchTab("home");
         document.getElementById("authGateOverlay").style.display = "none";
         showToast(`Logged in as ${acc.fullName}`);
@@ -2294,7 +2404,7 @@
       });
     }
 
-    function setAdminSectionTab(tabKey) {
+    async function setAdminSectionTab(tabKey) {
       if (!isAdminAccountLoggedIn()) {
         showToast("Admin access denied");
         return;
@@ -2305,15 +2415,17 @@
       if (manualBox) {
         manualBox.style.display = tabKey === "manual_deposit" ? "block" : "none";
       }
+      await pullRemoteAccountsAndDepositsIntoLocal();
       populateAdminSelectors();
       renderAdminWorkspace();
     }
 
-    function refreshAdminWorkspace() {
+    async function refreshAdminWorkspace() {
       if (!isAdminAccountLoggedIn()) {
         showToast("Admin access denied");
         return;
       }
+      await pullRemoteAccountsAndDepositsIntoLocal();
       populateAdminSelectors();
       renderAdminWorkspace();
       showToast("Admin data refreshed");
@@ -3055,8 +3167,13 @@
         };
         appState.challengeLogs.unshift({ title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
         appState.deposits.unshift(entry);
-        appState.transactions.unshift({ title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
+        appState.transactions.unshift({ title: entry.title, amount: entry.amount, status: entry.status, time: timeStr });
         syncAllUIAndPersist();
+        if (curU) {
+          const allAccs = getRegisteredAccounts();
+          const uMatch = allAccs.find(u => u.phone === curU.phone);
+          if (uMatch) syncAccountToSupabase(uMatch);
+        }
 
         document.getElementById("trxIdInput").value = "";
         document.getElementById("paymentScreenshotInput").value = "";
