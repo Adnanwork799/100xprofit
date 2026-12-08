@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Signup & Login</title>
+  <title>Step 4 - Signup & Login (v8)</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -13,7 +13,7 @@
       color: #f8fafc;
     }
     .wrap {
-      max-width: 740px;
+      max-width: 760px;
       margin: 0 auto;
     }
     .card {
@@ -82,6 +82,7 @@
       color: #fff;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
     }
     button.blue {
       padding: 10px 16px;
@@ -91,6 +92,7 @@
       color: #fff;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
     }
     button.ghost {
       padding: 10px 14px;
@@ -100,6 +102,7 @@
       color: #e2e8f0;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .session-box {
@@ -126,9 +129,9 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Signup, Login & Password</h1>
-      <p class="muted">Dono boxes (Login aur Create Account) seedha samne khule hain — kisi tab click par depend nahi.</p>
-      <div id="statusBar" class="status">Status: Ready</div>
+      <h1>Step 4: Signup &amp; Login (v8)</h1>
+      <p class="muted">Direct REST insert with XHR + Fetch fallback, touch/pointer support, and live debug log.</p>
+      <div id="statusBar" class="status">Status: Ready (v8 loaded)</div>
 
       <div id="authSection" class="grid-2">
         <!-- LOGIN PANEL -->
@@ -143,7 +146,7 @@
             <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Apna password likhein" />
           </div>
           <div class="actions">
-            <button id="btnLogin" type="button" class="primary" onclick="window.__step4Login && window.__step4Login()">Login</button>
+            <button id="btnLogin" type="button" class="primary">Login</button>
           </div>
         </div>
 
@@ -167,7 +170,7 @@
             <input id="signupRef" name="referral" type="text" placeholder="Optional" />
           </div>
           <div class="actions">
-            <button id="btnSignup" type="button" class="blue" onclick="window.__step4Signup && window.__step4Signup()">Create Account</button>
+            <button id="btnSignup" type="button" class="blue">Create Account</button>
           </div>
         </div>
       </div>
@@ -184,8 +187,8 @@
             <input id="newPassInput" name="new-password" type="password" autocomplete="new-password" placeholder="Naya password likhein" />
           </div>
           <div class="actions">
-            <button id="btnPass" type="button" class="blue" onclick="window.__step4Pass && window.__step4Pass()">Save New Password</button>
-            <button id="btnLogout" type="button" class="ghost" onclick="window.__step4Logout && window.__step4Logout()">Logout</button>
+            <button id="btnPass" type="button" class="blue">Save New Password</button>
+            <button id="btnLogout" type="button" class="ghost">Logout</button>
           </div>
         </div>
       </div>
@@ -205,6 +208,7 @@
 
       let busy = false;
       let currentUser = null;
+      let lastTriggerTime = 0;
 
       function setStatus(msg, type) {
         const el = document.getElementById('statusBar');
@@ -221,6 +225,25 @@
 ' + JSON.stringify(payload, null, 2);
       }
 
+      window.onerror = function (message, source, lineno, colno, error) {
+        busy = false;
+        setStatus('JS Error: ' + message, 'err');
+        setOutput('Window Error:', {
+          message: message,
+          source: source,
+          line: lineno,
+          col: colno,
+          stack: error && error.stack ? error.stack : null
+        });
+      };
+
+      window.addEventListener('unhandledrejection', function (ev) {
+        busy = false;
+        const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : 'Promise rejected';
+        setStatus('Async Error: ' + reason, 'err');
+        setOutput('Unhandled Rejection:', { reason: reason });
+      });
+
       function setBusyState(state, msg) {
         busy = state;
         ['btnLogin', 'btnSignup', 'btnPass'].forEach(function (id) {
@@ -232,6 +255,14 @@
 
       function normalizePhone(raw) {
         return String(raw || '').replace(/\D+/g, '').trim();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
       }
 
       function renderSession(user) {
@@ -248,57 +279,141 @@
         authSec.style.display = 'none';
         accSec.style.display = 'block';
         document.getElementById('sessionInfo').innerHTML =
-          '<strong>Name:</strong> ' + escapeHtml(user.full_name || '') + '<br>' +
+          '<strong>Name:</strong> ' + escapeHtml(user.full_name || user.name || '') + '<br>' +
           '<strong>Phone:</strong> ' + escapeHtml(user.phone || '') + '<br>' +
           '<strong>Password Saved in DB:</strong> ' + (user.password ? 'Yes' : 'No') + '<br>' +
           '<strong>Updated At:</strong> ' + escapeHtml(user.updated_at || '');
       }
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+      function xhrRequest(url, method, headers, bodyStr) {
+        return new Promise(function (resolve, reject) {
+          try {
+            const xhr = new XMLHttpRequest();
+            xhr.open(method, url, true);
+            xhr.timeout = 12000;
+            Object.keys(headers || {}).forEach(function (k) {
+              xhr.setRequestHeader(k, headers[k]);
+            });
+            xhr.onload = function () {
+              const rawText = xhr.responseText || '';
+              let parsed = null;
+              try {
+                parsed = rawText ? JSON.parse(rawText) : null;
+              } catch (_) {
+                parsed = rawText;
+              }
+              resolve({
+                ok: xhr.status >= 200 && xhr.status < 300,
+                status: xhr.status,
+                data: parsed
+              });
+            };
+            xhr.onerror = function () {
+              reject(new Error('XHR network error'));
+            };
+            xhr.ontimeout = function () {
+              reject(new Error('XHR timeout after 12s'));
+            };
+            xhr.send(bodyStr || null);
+          } catch (e) {
+            reject(e);
+          }
+        });
       }
 
       async function sbRest(path, options) {
         const opts = options || {};
-        const controller = new AbortController();
-        const timer = setTimeout(function () { controller.abort(); }, 12000);
-        try {
-          const headers = Object.assign({
-            'apikey': SUPABASE_KEY,
-            'Authorization': 'Bearer ' + SUPABASE_KEY,
-            'Content-Type': 'application/json'
-          }, opts.headers || {});
+        const method = opts.method || 'GET';
+        const url = SUPABASE_URL + '/rest/v1/' + path;
+        const headers = Object.assign({
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        }, opts.headers || {});
+        const bodyStr = opts.body ? String(opts.body) : null;
 
-          const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, opts, {
-            headers: headers,
-            signal: controller.signal
-          }));
-          const rawText = await res.text();
-          let parsed = null;
+        if (typeof fetch === 'function') {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
           try {
-            parsed = rawText ? JSON.parse(rawText) : null;
-          } catch (_) {
-            parsed = rawText;
+            const fetchOpts = {
+              method: method,
+              headers: headers
+            };
+            if (bodyStr !== null) fetchOpts.body = bodyStr;
+            if (controller) fetchOpts.signal = controller.signal;
+
+            const res = await fetch(url, fetchOpts);
+            const rawText = await res.text();
+            let parsed = null;
+            try {
+              parsed = rawText ? JSON.parse(rawText) : null;
+            } catch (_) {
+              parsed = rawText;
+            }
+            return { ok: res.ok, status: res.status, data: parsed };
+          } catch (fetchErr) {
+            return await xhrRequest(url, method, headers, bodyStr);
+          } finally {
+            if (timer) clearTimeout(timer);
           }
-          return { ok: res.ok, status: res.status, data: parsed };
-        } finally {
-          clearTimeout(timer);
         }
+
+        return await xhrRequest(url, method, headers, bodyStr);
       }
 
       async function fetchAccountByPhone(phone) {
-        const q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=phone,full_name,password,referral_code,referred_by_code,updated_at&limit=1';
+        const q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=*&limit=1';
         return await sbRest(q);
       }
 
+      async function insertAccountWithFallback(baseData) {
+        const candidates = [
+          Object.assign({}, baseData, {
+            referral_code: baseData.phone,
+            referred_by_code: baseData.refPhone || null
+          }),
+          Object.assign({}, baseData),
+          {
+            phone: baseData.phone,
+            full_name: baseData.full_name,
+            password: baseData.password
+          }
+        ];
+
+        let lastRes = null;
+        for (let i = 0; i < candidates.length; i++) {
+          const attemptBody = [candidates[i]];
+          const ins = await sbRest('portal_accounts', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: JSON.stringify(attemptBody)
+          });
+          lastRes = ins;
+          if (ins.ok) {
+            return { ok: true, data: ins.data, usedPayload: attemptBody[0], attempt: i + 1 };
+          }
+          const errStr = JSON.stringify(ins.data || '');
+          const isMissingColumn = ins.status === 400 && (
+            errStr.indexOf('column') !== -1 ||
+            errStr.indexOf('schema cache') !== -1 ||
+            errStr.indexOf('PGRST204') !== -1
+          );
+          if (!isMissingColumn) {
+            break;
+          }
+        }
+        return { ok: false, errorRes: lastRes };
+      }
+
       async function handleSignup() {
-        setStatus('Create Account clicked, validating input...');
+        const now = Date.now();
+        if (now - lastTriggerTime < 250) return;
+        lastTriggerTime = now;
+
+        setStatus('Create Account pressed — checking fields...');
         if (busy) {
-          setStatus('Request already in progress, please wait...', 'err');
+          setStatus('Pichli request chal rahi hai, thora ruken...', 'err');
           return;
         }
 
@@ -314,72 +429,80 @@
         const refPhone = normalizePhone(refRaw);
 
         if (!fullName || !phone || !password) {
-          setStatus('Name, phone aur password zaroori hain', 'err');
-          setOutput('Validation Error:', { fullName: !!fullName, phone: !!phone, password: !!password });
+          setStatus('Full Name, Phone aur Password teeno likhna zaroori hai', 'err');
+          setOutput('Validation Error:', {
+            fullNameMissing: !fullName,
+            phoneMissing: !phone,
+            passwordMissing: !password
+          });
           return;
         }
         if (password.length < 4) {
           setStatus('Password kam az kam 4 characters ka hona chahiye', 'err');
-          setOutput('Validation Error:', { reason: 'Password too short' });
+          setOutput('Validation Error:', { reason: 'Password kam az kam 4 characters ka hona chahiye' });
           return;
         }
 
-        setBusyState(true, 'Checking existing account...');
+        setBusyState(true, 'Database mein account check ho raha hai...');
         try {
           const existing = await fetchAccountByPhone(phone);
           if (!existing.ok) {
             setBusyState(false);
-            setStatus('Signup check failed (HTTP ' + existing.status + ')', 'err');
+            setStatus('Account check fail hua (HTTP ' + existing.status + ')', 'err');
             setOutput('Signup Check Error:', existing);
             return;
           }
           if (Array.isArray(existing.data) && existing.data.length > 0) {
             setBusyState(false);
-            setStatus('Is phone number par account pehle se maujood hai', 'err');
-            setOutput('Account Already Exists:', { phone: phone });
+            setStatus('Is phone number par account pehle se bana hua hai', 'err');
+            setOutput('Account Already Exists:', { phone: phone, account: existing.data[0] });
             return;
           }
 
-          setBusyState(true, 'Saving new account to database...');
-          const payload = [{
+          setBusyState(true, 'Naya account database mein save ho raha hai...');
+          const insResult = await insertAccountWithFallback({
             phone: phone,
             full_name: fullName,
             password: password,
-            referral_code: phone,
-            referred_by_code: refPhone || null,
+            refPhone: refPhone,
             updated_at: new Date().toISOString()
-          }];
-
-          const ins = await sbRest('portal_accounts', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=representation' },
-            body: JSON.stringify(payload)
           });
 
-          if (!ins.ok) {
+          if (!insResult.ok) {
+            const errInfo = insResult.errorRes || {};
             setBusyState(false);
-            setStatus('Signup failed (HTTP ' + ins.status + ')', 'err');
-            setOutput('Signup Insert Error:', ins);
+            setStatus('Account create nahi ho saka (HTTP ' + (errInfo.status || 'ERR') + ')', 'err');
+            setOutput('Signup Insert Error:', errInfo);
             return;
           }
 
-          const created = Array.isArray(ins.data) ? ins.data[0] : ins.data;
+          const created = Array.isArray(insResult.data) && insResult.data.length > 0
+            ? insResult.data[0]
+            : insResult.usedPayload;
+
           try { localStorage.setItem(SESSION_KEY, phone); } catch (_) {}
           renderSession(created);
           setBusyState(false);
-          setStatus('Account created & password saved!', 'ok');
-          setOutput('Signup Success:', created);
+          setStatus('Account ban gaya aur password save ho gaya!', 'ok');
+          setOutput('Signup Success:', {
+            attempt: insResult.attempt,
+            account: created
+          });
         } catch (err) {
           setBusyState(false);
-          setStatus('Network / Timeout error', 'err');
+          setStatus('Network / Timeout error: ' + (err && err.message ? err.message : String(err)), 'err');
           setOutput('Signup Exception:', { message: err && err.message ? err.message : String(err) });
         }
       }
 
       async function handleLogin() {
-        setStatus('Login clicked, checking credentials...');
+        const now = Date.now();
+        if (now - lastTriggerTime < 250) return;
+        lastTriggerTime = now;
+
+        setStatus('Login pressed — credentials check ho rahe hain...');
         if (busy) {
-          setStatus('Request already in progress, please wait...', 'err');
+          setStatus('Pichli request chal rahi hai, thora ruken...', 'err');
           return;
         }
 
@@ -389,17 +512,17 @@
         const password = passEl ? passEl.value : '';
 
         if (!phone || !password) {
-          setStatus('Phone aur password dono likhein', 'err');
-          setOutput('Validation Error:', { phone: !!phone, password: !!password });
+          setStatus('Phone number aur password dono likhein', 'err');
+          setOutput('Validation Error:', { phoneMissing: !phone, passwordMissing: !password });
           return;
         }
 
-        setBusyState(true, 'Verifying login...');
+        setBusyState(true, 'Login verify ho raha hai...');
         try {
           const res = await fetchAccountByPhone(phone);
           if (!res.ok) {
             setBusyState(false);
-            setStatus('Login failed (HTTP ' + res.status + ')', 'err');
+            setStatus('Login fail hua (HTTP ' + res.status + ')', 'err');
             setOutput('Login Query Error:', res);
             return;
           }
@@ -407,7 +530,7 @@
           const rows = Array.isArray(res.data) ? res.data : [];
           if (rows.length === 0) {
             setBusyState(false);
-            setStatus('Account nahi mila', 'err');
+            setStatus('Is phone number ka account nahi mila', 'err');
             setOutput('Login Failed:', { reason: 'Account not found', phone: phone });
             return;
           }
@@ -415,7 +538,7 @@
           const acc = rows[0];
           if (String(acc.password || '') !== password) {
             setBusyState(false);
-            setStatus('Galat password', 'err');
+            setStatus('Password galat hai', 'err');
             setOutput('Login Failed:', { reason: 'Wrong password', phone: phone });
             return;
           }
@@ -423,16 +546,20 @@
           try { localStorage.setItem(SESSION_KEY, phone); } catch (_) {}
           renderSession(acc);
           setBusyState(false);
-          setStatus('Login successful!', 'ok');
+          setStatus('Login kamyab ho gaya!', 'ok');
           setOutput('Login Success:', acc);
         } catch (err) {
           setBusyState(false);
-          setStatus('Network / Timeout error', 'err');
+          setStatus('Network / Timeout error: ' + (err && err.message ? err.message : String(err)), 'err');
           setOutput('Login Exception:', { message: err && err.message ? err.message : String(err) });
         }
       }
 
       async function handlePasswordUpdate() {
+        const now = Date.now();
+        if (now - lastTriggerTime < 250) return;
+        lastTriggerTime = now;
+
         if (busy || !currentUser) return;
 
         const nextPass = document.getElementById('newPassInput').value;
@@ -441,7 +568,7 @@
           return;
         }
 
-        setBusyState(true, 'Updating password in database...');
+        setBusyState(true, 'Naya password database mein save ho raha hai...');
         try {
           const path = 'portal_accounts?phone=eq.' + encodeURIComponent(currentUser.phone);
           const upd = await sbRest(path, {
@@ -455,7 +582,7 @@
 
           if (!upd.ok) {
             setBusyState(false);
-            setStatus('Password update failed (HTTP ' + upd.status + ')', 'err');
+            setStatus('Password update nahi ho saka (HTTP ' + upd.status + ')', 'err');
             setOutput('Password Update Error:', upd);
             return;
           }
@@ -464,11 +591,11 @@
           document.getElementById('newPassInput').value = '';
           renderSession(updatedRow);
           setBusyState(false);
-          setStatus('New password saved in database!', 'ok');
+          setStatus('Naya password database mein save ho gaya!', 'ok');
           setOutput('Password Updated:', updatedRow);
         } catch (err) {
           setBusyState(false);
-          setStatus('Network / Timeout error', 'err');
+          setStatus('Network / Timeout error: ' + (err && err.message ? err.message : String(err)), 'err');
           setOutput('Password Exception:', { message: err && err.message ? err.message : String(err) });
         }
       }
@@ -476,38 +603,51 @@
       function handleLogout() {
         try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
         renderSession(null);
-        setStatus('Logged out', 'ok');
+        setStatus('Logout ho gaya', 'ok');
         setOutput('Session cleared.', {});
       }
 
-      window.__step4Login = handleLogin;
-      window.__step4Signup = handleSignup;
-      window.__step4Pass = handlePasswordUpdate;
-      window.__step4Logout = handleLogout;
+      function bindButton(id, fn) {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          fn();
+        });
+        btn.addEventListener('touchend', function (ev) {
+          ev.preventDefault();
+          fn();
+        }, { passive: false });
+      }
+
+      bindButton('btnLogin', handleLogin);
+      bindButton('btnSignup', handleSignup);
+      bindButton('btnPass', handlePasswordUpdate);
+      bindButton('btnLogout', handleLogout);
 
       (async function initOnce() {
         let savedPhone = '';
         try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
         if (!savedPhone) {
-          setStatus('Ready');
+          setStatus('Ready (v8 loaded)');
           return;
         }
 
-        setBusyState(true, 'Restoring session...');
+        setBusyState(true, 'Purana session restore ho raha hai...');
         try {
           const res = await fetchAccountByPhone(normalizePhone(savedPhone));
           if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
             renderSession(res.data[0]);
             setBusyState(false);
-            setStatus('Session restored cleanly!', 'ok');
+            setStatus('Session restore ho gaya!', 'ok');
             setOutput('Restored Account:', res.data[0]);
           } else {
             setBusyState(false);
-            setStatus('Ready');
+            setStatus('Ready (v8 loaded)');
           }
         } catch (_) {
           setBusyState(false);
-          setStatus('Ready');
+          setStatus('Ready (v8 loaded)');
         }
       })();
     })();
