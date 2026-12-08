@@ -215,26 +215,24 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 13px;
+      padding: 10px 12px;
+      border-radius: 12px;
       border: 1px solid var(--border-light);
-      background: rgba(15, 23, 42, 0.02);
+      background: transparent;
       color: inherit;
-      font-size: 0.83rem;
+      font-size: 0.85rem;
       font-weight: 700;
       cursor: pointer;
       text-align: left;
     }
 
     body.dark-mode .drawer-item {
-      background: rgba(19, 31, 64, 0.55);
+      background: rgba(19, 31, 64, 0.35);
       border-color: var(--border-dark);
     }
 
     .drawer-item:hover {
-      background: rgba(79, 70, 229, 0.1);
-      border-color: rgba(79, 70, 229, 0.28);
-      transform: translateX(2px);
+      background: rgba(148, 163, 184, 0.12);
     }
 
     .drawer-item-left {
@@ -244,14 +242,14 @@
     }
 
     .drawer-ico-box {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
       display: grid;
       place-items: center;
-      color: #fff;
+      color: var(--muted-dark);
+      background: rgba(148, 163, 184, 0.12);
       flex-shrink: 0;
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
     }
 
     .drawer-step {
@@ -321,8 +319,8 @@
     }
 
     .user-circle {
-      width: 44px;
-      height: 44px;
+      width: 52px;
+      height: 52px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--indigo), var(--violet));
       color: #fff;
@@ -1206,8 +1204,14 @@
       <span class="drawer-step">09</span>
     </button>
     <button class="drawer-item" type="button" onclick="openWhatsAppSupport()">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-indigo"><svg class="ico ico-sm"><use href="#i-support"/></svg></span><span>Support</span></span>
+      <span class="drawer-item-left"><span class="drawer-ico-box"><svg class="ico ico-sm"><use href="#i-support"/></svg></span><span>Support</span></span>
       <span class="drawer-step">10</span>
+    </button>
+
+    <div class="drawer-section-label">Account</div>
+    <button class="drawer-item" type="button" onclick="logoutAccount()">
+      <span class="drawer-item-left"><span class="drawer-ico-box"><svg class="ico ico-sm"><use href="#i-close"/></svg></span><span>Logout</span></span>
+      <span class="drawer-step">11</span>
     </button>
   </aside>
 
@@ -1285,14 +1289,6 @@
 
     <main class="content">
       <section class="screen active" id="screen-home">
-        <div class="hero-journey-card">
-          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:#38bdf8;">Life Journey &amp; Opportunity</div>
-          <div style="font-size:1.2rem;font-weight:900;line-height:1.25;margin-top:4px;">Your Future Is Secure Here</div>
-          <p class="label-muted" style="margin-top:6px;font-size:0.82rem;">
-            A structured, transparent platform designed to support long-term personal goals, disciplined planning, and steady growth at every stage.
-          </p>
-        </div>
-
         <div class="card greeting-card">
           <div class="greeting-left">
             <input type="file" id="avatarPhotoInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
@@ -1301,8 +1297,8 @@
               <span class="avatar-upload-badge">+</span>
             </div>
             <div>
-              <div class="greeting-title" id="greetingTitle">Welcome back, Member</div>
-              <div class="greeting-sub">Personal Growth Workspace</div>
+              <div class="greeting-title" id="greetingTitle" style="line-height:1.25;"><span id="greetingWelcomeLine" style="display:block;font-size:0.82rem;font-weight:700;opacity:0.88;">Welcome back,</span><span id="greetingNameLine" style="display:block;font-size:1.02rem;font-weight:800;margin-top:1px;">Member</span></div>
+              <div class="greeting-sub" style="margin-top:2px;">Personal Growth Workspace</div>
             </div>
           </div>
           <button class="eye-btn" type="button" onclick="toggleBalanceMask()" id="eyeBtn" aria-label="Toggle Balance Visibility">
@@ -1330,30 +1326,6 @@
         <div class="live-banner">
           <span class="live-pill"><span class="live-dot"></span>LIVE</span>
           <span class="live-text" id="liveTicker">Your future is secure here • Growth Plans Ready • L1: 10% | L2: 1%</span>
-        </div>
-
-        <div class="card">
-          <div class="sec-header">
-            <div class="sec-title-group"><span class="sec-dot"></span>Why Build Your Journey Here</div>
-          </div>
-          <div class="pillar-grid">
-            <div class="pillar-box">
-              <div style="font-weight:800;font-size:0.86rem;">Clear Opportunity</div>
-              <div class="label-muted" style="font-size:0.74rem;margin-top:3px;">Structured 45-day plans across 16 tiers so you can plan ahead calmly.</div>
-            </div>
-            <div class="pillar-box">
-              <div style="font-weight:800;font-size:0.86rem;">Secure Future</div>
-              <div class="label-muted" style="font-size:0.74rem;margin-top:3px;">Protected account records, verified proof tracking, and clear withdrawal limits.</div>
-            </div>
-            <div class="pillar-box">
-              <div style="font-weight:800;font-size:0.86rem;">Team Rewards</div>
-              <div class="label-muted" style="font-size:0.74rem;margin-top:3px;">Earn 10% Level 1 and 1% Level 2 referral rewards as your network grows.</div>
-            </div>
-            <div class="pillar-box">
-              <div style="font-weight:800;font-size:0.86rem;">Direct Guidance</div>
-              <div class="label-muted" style="font-size:0.74rem;margin-top:3px;">Dedicated support channel and admin assistance whenever you need help.</div>
-            </div>
-          </div>
         </div>
 
         <div class="card">
@@ -2279,6 +2251,16 @@
       if (presets) presets.style.display = "grid";
     }
 
+    function logoutAccount() {
+      closeDrawer();
+      localStorage.removeItem(CURRENT_USER_KEY);
+      renderSavedAccountsPicker();
+      setAuthMode("login");
+      const overlay = document.getElementById("authGateOverlay");
+      if (overlay) overlay.style.display = "flex";
+      showToast("Logged out");
+    }
+
     function openDrawer() {
       document.getElementById("drawerBackdrop").classList.add("open");
       document.getElementById("drawerPanel").classList.add("open");
@@ -2615,8 +2597,10 @@
       const clean = (fullName || "").trim();
       if (!clean) return;
       localStorage.setItem("ab_welcome_name", clean);
-      const titleEl = document.getElementById("greetingTitle");
-      if (titleEl) titleEl.textContent = `Welcome back, ${clean}`;
+      const welcomeEl = document.getElementById("greetingWelcomeLine");
+      const nameEl = document.getElementById("greetingNameLine");
+      if (welcomeEl) welcomeEl.textContent = "Welcome back,";
+      if (nameEl) nameEl.textContent = clean;
       renderGreetingAvatar(clean.charAt(0).toUpperCase());
     }
 
