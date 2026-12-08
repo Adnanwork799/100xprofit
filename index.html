@@ -26,10 +26,10 @@
       border-radius: 8px;
       background: #0f172a;
       border: 1px solid #475569;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-size: 14px;
     }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     input {
       flex: 1;
       min-width: 180px;
@@ -68,10 +68,10 @@
 <body>
   <div class="box">
     <h2>Step 3: Direct Supabase REST Connection Check</h2>
-    <div id="statusBox" class="status">Status: JS Loaded & Ready (Direct REST, no external module)</div>
+    <div id="statusBox" class="status">Status: Ready (Anon key pre-configured)</div>
 
     <div class="row">
-      <input id="testPhone" type="text" placeholder="Test Phone (e.g. 03001234567)" value="03001234567" />
+      <input id="testPhone" type="text" placeholder="Test Phone" value="03001234567" />
       <input id="testName" type="text" placeholder="Test Name" value="Test User" />
       <button id="btnPing" type="button" onclick="testConnection()">1. Test DB Read</button>
       <button id="btnSave" type="button" class="secondary" onclick="testWriteRead()">2. Test Save & Read</button>
@@ -82,7 +82,7 @@
 
   <script>
     const SUPABASE_URL = 'https://rnqkrujokwrmhoayhlzp.supabase.co';
-    const SUPABASE_KEY = 'Sb_publishable_FtMpFkKh3g3ABekI0MOpdw_2lp-w7wB';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJucWtydWpva3dybWhvYXlobHpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTAwNjAsImV4cCI6MjExMjI4NjA2MH0.R99Rz6JeceVnlVB4OBQqRyle0w0tCMIHP9v8ThWjokY';
 
     const statusBox = document.getElementById('statusBox');
     const outputBox = document.getElementById('outputBox');
@@ -119,7 +119,7 @@
     }
 
     async function testConnection() {
-      setBusy(true, 'Checking portal_accounts & deposit_requests via REST...');
+      setBusy(true, 'Checking portal_accounts & deposit_requests...');
       try {
         const accRes = await sbFetch('portal_accounts?select=phone,full_name,updated_at&limit=5');
         const depRes = await sbFetch('deposit_requests?select=id,user_phone,amount,status&limit=5');
