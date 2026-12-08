@@ -713,6 +713,12 @@
       gap: 8px;
     }
 
+    .grad-btn-wide:disabled,
+    .grad-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     .fin-pair {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1204,7 +1210,7 @@
           <input class="input-box" id="signupConfirmPassword" type="password" placeholder="Confirm password" autocomplete="new-password" />
         </div>
         <div class="field-block" id="signupReferralBlock">
-          <label class="field-label" for="signupReferralCode">Referral Code (Referred By — Locked)</label>
+          <label class="field-label" for="signupReferralCode">Referred By (Locked)</label>
           <input class="input-box" id="signupReferralCode" type="text" value="DIRECT" readonly aria-readonly="true" tabindex="-1" style="background:rgba(15,23,42,0.55);border-style:dashed;color:#38bdf8;font-weight:800;cursor:not-allowed;user-select:none;" />
         </div>
         <button class="grad-btn-wide" type="button" onclick="handleSignupSubmit()">Create Account (Sign Up)</button>
@@ -1383,7 +1389,7 @@
           </div>
           <div class="label-muted">Share this link and earn 10% Level 1 &amp; 1% Level 2 commission</div>
           <div class="ref-box">
-            <span class="ref-link-text" id="referralUrlText">https://100xprofit.online/user/register?ref=Member</span>
+            <span class="ref-link-text" id="referralUrlText">https://100xprofit-anod.vercel.app/?ref=Member</span>
             <button class="grad-btn" type="button" onclick="copyReferral()">Copy</button>
           </div>
         </div>
@@ -1453,7 +1459,7 @@
         <div class="card">
           <div style="font-weight:800;font-size:0.98rem;">Your Referral Link (L1: 10% | L2: 1%)</div>
           <div class="ref-box">
-            <span class="ref-link-text" id="teamReferralUrlText">https://100xprofit.online/user/register?ref=Member</span>
+            <span class="ref-link-text" id="teamReferralUrlText">https://100xprofit-anod.vercel.app/?ref=Member</span>
           </div>
           <button class="grad-btn-wide" type="button" onclick="copyReferral()">
             <svg class="ico ico-sm"><use href="#i-copy"/></svg><span>Copy Link</span>
@@ -1632,8 +1638,6 @@
             <svg class="ico ico-sm"><use href="#i-save"/></svg><span>Update Password</span>
           </button>
         </div>
-
-
       </section>
 
       <section class="screen" id="screen-admin">
@@ -1717,6 +1721,7 @@
 
   <script>
     const ADMIN_AUTHORIZED_PHONE = "03429668219";
+    const LIVE_APP_ORIGIN = "https://100xprofit-anod.vercel.app";
 
     const plansList = [
       { id: 1, name: "PLAN 1", investment: 200, daily: 20, total: 900, days: 45 },
@@ -1751,10 +1756,10 @@
       activePlans: [],
       waSupportNumber: "923489568219",
       waChannelUrl: "https://whatsapp.com/channel/0029Vb9kPfWC1FuEahlvtu30",
-      deposits: JSON.parse(localStorage.getItem("ab_deposits") || "[]"),
-      withdrawals: JSON.parse(localStorage.getItem("ab_withdrawals") || "[]"),
-      transactions: JSON.parse(localStorage.getItem("ab_transactions") || "[]"),
-      challengeLogs: JSON.parse(localStorage.getItem("ab_challenge_logs") || "[]")
+      deposits: [],
+      withdrawals: [],
+      transactions: [],
+      challengeLogs: []
     };
 
     const SUPABASE_URL = "https://rnqkrujokwrmhoayhlzp.supabase.co";
@@ -1777,6 +1782,8 @@
           full_name: userObj.fullName,
           password: userObj.password,
           referral_code: refCodeVal,
+          referred_by_code: userObj.referredByCode || null,
+          profile_photo: getCurrentUserAvatar(userObj) || null,
           state_json: userObj.state || {},
           updated_at: new Date().toISOString()
         }, { onConflict: "phone" });
@@ -1798,6 +1805,9 @@
           fullName: data.full_name,
           phone: data.phone,
           password: data.password,
+          referralCode: data.referral_code || "",
+          referredByCode: data.referred_by_code || null,
+          profilePhoto: data.profile_photo || (data.state_json && data.state_json.profilePhoto) || "",
           state: data.state_json || {}
         };
       } catch (err) {
@@ -1818,6 +1828,19 @@
     let proofScreenshotName = "";
     let adminTwoStepUnlocked = false;
 
+    let depositProofLock = false;
+    let rechargeBtnLock = false;
+    let copyRefBtnLock = false;
+    let withdrawBtnLock = false;
+    let signupBtnLock = false;
+    let loginBtnLock = false;
+
+    function getActiveBaseUrl() {
+      const origin = (window.location && window.location.origin && window.location.origin !== "null")
+        ? window.location.origin
+        : LIVE_APP_ORIGIN;
+      return origin.replace(/\/+$/, "");
+    }
 
     function generateRandomReferralCode(fullName, phone) {
       const cleanName = (fullName || "USR").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "USR";
@@ -1865,6 +1888,14 @@
     function getCurrentUser() {
       const phone = getCurrentUserPhone();
       return getRegisteredAccounts().find(u => u.phone === phone) || null;
+    }
+
+    function getCurrentUserAvatar(userObj) {
+      const u = userObj || getCurrentUser();
+      if (!u) return "";
+      if (u.profilePhoto) return u.profilePhoto;
+      if (u.state && u.state.profilePhoto) return u.state.profilePhoto;
+      return "";
     }
 
     function resetWorkspaceForFreshSession() {
@@ -1927,6 +1958,7 @@
     }
 
     function handleSignupSubmit() {
+      if (signupBtnLock) return;
       const fullName = (document.getElementById("signupFullName")?.value || "").trim();
       const phone = (document.getElementById("signupPhone")?.value || "").trim();
       const password = document.getElementById("signupPassword")?.value || "";
@@ -1938,62 +1970,74 @@
       if (!password || password.length < 4) { showToast("Password must be at least 4 characters"); return; }
       if (password !== confirmPassword) { showToast("Passwords do not match"); return; }
 
-      const accounts = getRegisteredAccounts();
-      const existingIdx = accounts.findIndex(u => u.phone === phone);
-      const freshState = {
-        balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
-        activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: []
-      };
-      const uniqueRefCode = generateRandomReferralCode(fullName, phone);
-      const userObj = {
-        fullName,
-        phone,
-        password,
-        referralCode: uniqueRefCode,
-        referredByCode: lockedRefCode,
-        createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
-        state: existingIdx >= 0 ? freshState : freshState
-      };
+      signupBtnLock = true;
+      try {
+        const accounts = getRegisteredAccounts();
+        const existingIdx = accounts.findIndex(u => u.phone === phone);
+        const freshState = {
+          balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
+          activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: ""
+        };
+        const uniqueRefCode = generateRandomReferralCode(fullName, phone);
+        const userObj = {
+          fullName,
+          phone,
+          password,
+          referralCode: uniqueRefCode,
+          referredByCode: lockedRefCode,
+          profilePhoto: "",
+          createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
+          state: freshState
+        };
 
-      if (existingIdx >= 0) accounts[existingIdx] = userObj;
-      else accounts.unshift(userObj);
+        if (existingIdx >= 0) accounts[existingIdx] = userObj;
+        else accounts.unshift(userObj);
 
-      resetWorkspaceForFreshSession();
-      saveRegisteredAccounts(accounts);
-      localStorage.setItem(CURRENT_USER_KEY, phone);
-      loadUserStateIntoApp(userObj);
-      switchTab("home");
-      document.getElementById("authGateOverlay").style.display = "none";
-      showToast(`Account created for ${fullName}`);
+        resetWorkspaceForFreshSession();
+        saveRegisteredAccounts(accounts);
+        localStorage.setItem(CURRENT_USER_KEY, phone);
+        loadUserStateIntoApp(userObj);
+        switchTab("home");
+        document.getElementById("authGateOverlay").style.display = "none";
+        showToast(`Account created for ${fullName}`);
+      } finally {
+        setTimeout(() => { signupBtnLock = false; }, 600);
+      }
     }
 
     async function handleLoginSubmit() {
+      if (loginBtnLock) return;
       const phone = (document.getElementById("loginPhone")?.value || "").trim();
       const password = document.getElementById("loginPassword")?.value || "";
       if (!phone || !/^0\d{9,11}$/.test(phone)) { showToast("Enter valid phone number (03XXXXXXXXX)"); return; }
       if (!password) { showToast("Please enter password"); return; }
 
-      let acc = getRegisteredAccounts().find(u => u.phone === phone && u.password === password);
-      if (!acc && sbClient) {
-        const remoteAcc = await fetchAccountFromSupabase(phone);
-        if (remoteAcc && remoteAcc.password === password) {
-          acc = remoteAcc;
-          const list = getRegisteredAccounts();
-          const idx = list.findIndex(u => u.phone === phone);
-          if (idx >= 0) list[idx] = acc;
-          else list.unshift(acc);
-          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+      loginBtnLock = true;
+      try {
+        let acc = getRegisteredAccounts().find(u => u.phone === phone && u.password === password);
+        if (!acc && sbClient) {
+          const remoteAcc = await fetchAccountFromSupabase(phone);
+          if (remoteAcc && remoteAcc.password === password) {
+            acc = remoteAcc;
+            const list = getRegisteredAccounts();
+            const idx = list.findIndex(u => u.phone === phone);
+            if (idx >= 0) list[idx] = acc;
+            else list.unshift(acc);
+            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+          }
         }
-      }
-      if (!acc) { showToast("Account not found or password incorrect"); return; }
-      if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
+        if (!acc) { showToast("Account not found or password incorrect"); return; }
+        if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
 
-      resetWorkspaceForFreshSession();
-      localStorage.setItem(CURRENT_USER_KEY, acc.phone);
-      loadUserStateIntoApp(acc);
-      switchTab("home");
-      document.getElementById("authGateOverlay").style.display = "none";
-      showToast(`Logged in as ${acc.fullName}`);
+        resetWorkspaceForFreshSession();
+        localStorage.setItem(CURRENT_USER_KEY, acc.phone);
+        loadUserStateIntoApp(acc);
+        switchTab("home");
+        document.getElementById("authGateOverlay").style.display = "none";
+        showToast(`Logged in as ${acc.fullName}`);
+      } finally {
+        setTimeout(() => { loginBtnLock = false; }, 600);
+      }
     }
 
     async function handleResetPasswordByPhone() {
@@ -2061,8 +2105,6 @@
       showToast("Password updated successfully");
     }
 
-    const ADMIN_2FA_SETUP_KEY = "ab_admin_2fa_pin_03429668219";
-    let forceTwoStepSetupMode = false;
     let activeAdminTab = "overview";
     let adminMemberFilter = "all";
     let adminMemberSearch = "";
@@ -2113,7 +2155,7 @@
       for (const u of accounts) {
         const st = u.state || {};
         (st.deposits || []).forEach((d, idx) => {
-          const reqId = `dep_${u.phone}_${idx}_${d.time || ""}_${d.amount || ""}`;
+          const reqId = `dep_${u.phone}_${d.trxId || idx}_${d.amount || ""}`;
           if (String(d.status || "").toLowerCase().includes("pending") && !seenAdminAlertIds.has(reqId)) {
             seenAdminAlertIds.add(reqId);
             triggerAdminRequestPopup("Deposit", u.fullName, u.phone, d.amount, d.title, "deposits");
@@ -2151,7 +2193,6 @@
       if (drawerSec) drawerSec.style.display = isAuthorized ? "block" : "none";
       if (!isAuthorized) {
         adminTwoStepUnlocked = false;
-        forceTwoStepSetupMode = false;
       }
     }
 
@@ -2622,7 +2663,7 @@
       document.getElementById("profileDisplayName").textContent = userObj.fullName;
 
       const refCode = getOrCreateUserReferralCode(userObj);
-      const refUrl = `https://100xprofit.online/user/register?ref=${encodeURIComponent(refCode)}`;
+      const refUrl = `${getActiveBaseUrl()}/?ref=${encodeURIComponent(refCode)}`;
       document.getElementById("referralUrlText").textContent = refUrl;
       document.getElementById("teamReferralUrlText").textContent = refUrl;
 
@@ -2640,6 +2681,8 @@
           if (!accounts[idx].referralCode) {
             accounts[idx].referralCode = generateRandomReferralCode(accounts[idx].fullName, accounts[idx].phone);
           }
+          const userPhoto = getCurrentUserAvatar(accounts[idx]);
+          accounts[idx].profilePhoto = userPhoto;
           accounts[idx].state = {
             balance: appState.balance,
             totalDeposit: appState.totalDeposit,
@@ -2650,7 +2693,8 @@
             deposits: appState.deposits,
             withdrawals: appState.withdrawals,
             transactions: appState.transactions,
-            challengeLogs: appState.challengeLogs
+            challengeLogs: appState.challengeLogs,
+            profilePhoto: userPhoto
           };
           saveRegisteredAccounts(accounts);
         }
@@ -2831,19 +2875,50 @@
       reader.readAsDataURL(file);
     }
 
+    function isDuplicateTrxId(trxId) {
+      const target = String(trxId || "").trim().toLowerCase();
+      if (!target) return false;
+      const inSelf = (appState.deposits || []).some(d =>
+        String(d.trxId || "").trim().toLowerCase() === target ||
+        String(d.title || "").toLowerCase().includes("trx: " + target)
+      );
+      if (inSelf) return true;
+      const accounts = getRegisteredAccounts();
+      return accounts.some(u => {
+        const deps = (u.state && Array.isArray(u.state.deposits)) ? u.state.deposits : [];
+        return deps.some(d =>
+          String(d.trxId || "").trim().toLowerCase() === target ||
+          String(d.title || "").toLowerCase().includes("trx: " + target)
+        );
+      });
+    }
+
     function submitRecharge() {
+      if (rechargeBtnLock) return;
       const amt = Number(document.getElementById("rechargeAmount").value);
       const gw = document.getElementById("gatewaySelect").value;
       const acc = depositAccounts[gw] || depositAccounts.EasyPaisa;
       if (!amt || amt <= 0) { showToast("Enter valid amount"); return; }
-      pendingRechargeInfo = { amount: amt, gateway: gw, planName: lockedPlanName || "Direct Deposit" };
-      document.getElementById("proofPlanBadge").textContent = lockedPlanName ? `${lockedPlanName} • Locked` : `${gw}`;
-      document.getElementById("proofInstructionText").textContent =
-        `Send PKR ${amt.toLocaleString()} to ${gw} (${acc.number} - ${acc.holder}), then enter Trx ID and upload screenshot.`;
-      document.getElementById("depositProofPanel").style.display = "block";
+
+      rechargeBtnLock = true;
+      const recBtn = document.getElementById("proceedRechargeBtn");
+      if (recBtn) recBtn.disabled = true;
+      try {
+        pendingRechargeInfo = { amount: amt, gateway: gw, planName: lockedPlanName || "Direct Deposit" };
+        document.getElementById("proofPlanBadge").textContent = lockedPlanName ? `${lockedPlanName} • Locked` : `${gw}`;
+        document.getElementById("proofInstructionText").textContent =
+          `Send PKR ${amt.toLocaleString()} to ${gw} (${acc.number} - ${acc.holder}), then enter Trx ID and upload screenshot.`;
+        document.getElementById("depositProofPanel").style.display = "block";
+      } finally {
+        setTimeout(() => {
+          rechargeBtnLock = false;
+          if (recBtn) recBtn.disabled = false;
+        }, 600);
+      }
     }
 
     function submitDepositProof() {
+      if (depositProofLock) return;
       const amt = pendingRechargeInfo ? pendingRechargeInfo.amount : Number(document.getElementById("rechargeAmount").value);
       const gw = pendingRechargeInfo ? pendingRechargeInfo.gateway : document.getElementById("gatewaySelect").value;
       const planLabel = pendingRechargeInfo ? pendingRechargeInfo.planName : (lockedPlanName || "Direct Deposit");
@@ -2851,35 +2926,57 @@
 
       if (!amt || amt <= 0) { showToast("Enter valid amount"); return; }
       if (!trxId) { showToast("Enter Transaction ID"); return; }
+      if (isDuplicateTrxId(trxId)) {
+        showToast("This Transaction ID has already been used. Please enter a unique Transaction ID.");
+        return;
+      }
       if (!proofScreenshotData) { showToast("Upload payment screenshot"); return; }
 
-      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const entry = {
-        title: `${planLabel} via ${gw} • Trx: ${trxId}`,
-        amount: amt,
-        status: "Pending Admin Activation",
-        time: timeStr,
-        screenshot: proofScreenshotData
-      };
-      appState.challengeLogs.unshift({ title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
-      appState.deposits.unshift(entry);
-      appState.transactions.unshift(entry);
-      syncAllUIAndPersist();
+      depositProofLock = true;
+      const proofBtn = document.querySelector("#depositProofPanel button.grad-btn-wide");
+      if (proofBtn) proofBtn.disabled = true;
 
-      document.getElementById("trxIdInput").value = "";
-      document.getElementById("paymentScreenshotInput").value = "";
-      proofScreenshotData = "";
-      proofScreenshotName = "";
-      document.getElementById("screenshotPreviewWrap").style.display = "none";
-      document.getElementById("depositProofPanel").style.display = "none";
-      pendingRechargeInfo = null;
-      const curU = getCurrentUser();
-      if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
-        const reqId = `dep_${curU.phone}_0_${entry.time}_${entry.amount}`;
-        seenAdminAlertIds.add(reqId);
-        triggerAdminRequestPopup("Deposit", curU.fullName, curU.phone, entry.amount, entry.title, "deposits");
+      try {
+        const curU = getCurrentUser();
+        const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const entry = {
+          id: "dep_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+          trxId: trxId,
+          userPhone: curU ? curU.phone : "",
+          userName: curU ? curU.fullName : "Member",
+          title: `${planLabel} via ${gw} • Trx: ${trxId}`,
+          amount: amt,
+          status: "Pending Admin Activation",
+          time: timeStr,
+          screenshot: proofScreenshotData
+        };
+        appState.challengeLogs.unshift({ title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
+        appState.deposits.unshift(entry);
+        appState.transactions.unshift({ title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
+        syncAllUIAndPersist();
+
+        // Remove/hide proof form and clear inputs immediately after single submission
+        document.getElementById("trxIdInput").value = "";
+        document.getElementById("paymentScreenshotInput").value = "";
+        proofScreenshotData = "";
+        proofScreenshotName = "";
+        document.getElementById("screenshotPreviewWrap").style.display = "none";
+        document.getElementById("depositProofPanel").style.display = "none";
+        pendingRechargeInfo = null;
+        clearSelectedPlan();
+
+        if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
+          const reqId = `dep_${curU.phone}_${entry.trxId}_${entry.amount}`;
+          seenAdminAlertIds.add(reqId);
+          triggerAdminRequestPopup("Deposit", curU.fullName, curU.phone, entry.amount, entry.title, "deposits");
+        }
+        showToast("Proof submitted for Admin activation");
+      } finally {
+        setTimeout(() => {
+          depositProofLock = false;
+          if (proofBtn) proofBtn.disabled = false;
+        }, 1200);
       }
-      showToast("Proof submitted for Admin activation");
     }
 
     function setWithdrawError(msg) {
@@ -2932,6 +3029,7 @@
     }
 
     function submitWithdraw() {
+      if (withdrawBtnLock) return;
       const amt = Number(document.getElementById("withdrawAmount").value);
       const acc = document.getElementById("walletNumber").value.trim();
       const name = document.getElementById("walletHolder").value.trim();
@@ -2960,26 +3058,33 @@
         return;
       }
 
-      setWithdrawError("");
-      appState.balance = Math.max(0, avail - amt);
-      const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
-      const entry = {
-        title: `Withdraw (${methodLabel}) to ${name} (${acc})`,
-        amount: amt,
-        status: "Pending",
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      };
-      appState.withdrawals.unshift(entry);
-      appState.transactions.unshift(entry);
-      syncAllUIAndPersist();
-      const curU = getCurrentUser();
-      if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
-        const reqId = `wd_${curU.phone}_0_${entry.time}_${entry.amount}`;
-        seenAdminAlertIds.add(reqId);
-        triggerAdminRequestPopup("Withdraw", curU.fullName, curU.phone, entry.amount, entry.title, "withdrawals");
+      withdrawBtnLock = true;
+      try {
+        setWithdrawError("");
+        appState.balance = Math.max(0, avail - amt);
+        const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
+        const entry = {
+          title: `Withdraw (${methodLabel}) to ${name} (${acc})`,
+          amount: amt,
+          status: "Pending",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        };
+        appState.withdrawals.unshift(entry);
+        appState.transactions.unshift(entry);
+        syncAllUIAndPersist();
+        const curU = getCurrentUser();
+        if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
+          const reqId = `wd_${curU.phone}_0_${entry.time}_${entry.amount}`;
+          seenAdminAlertIds.add(reqId);
+          triggerAdminRequestPopup("Withdraw", curU.fullName, curU.phone, entry.amount, entry.title, "withdrawals");
+        }
+        document.getElementById("withdrawAmount").value = "";
+        document.getElementById("walletNumber").value = "";
+        document.getElementById("walletHolder").value = "";
+        showToast("Withdrawal request submitted");
+      } finally {
+        setTimeout(() => { withdrawBtnLock = false; }, 800);
       }
-      document.getElementById("withdrawAmount").value = "";
-      showToast("Withdrawal request submitted");
     }
 
     function openLogsSection(section) {
@@ -3151,6 +3256,9 @@
       }
 
       const logEntry = {
+        id: "man_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+        userPhone: userObj.phone,
+        userName: userObj.fullName,
         title: matchedPlan
           ? `Manual Deposit (${matchedPlan.name}) by Admin`
           : `Manual Deposit by Admin`,
@@ -3247,9 +3355,12 @@
     }
 
     function copyReferral() {
-      const link = document.getElementById("referralUrlText")?.textContent || "https://100xprofit.online/user/register";
+      if (copyRefBtnLock) return;
+      copyRefBtnLock = true;
+      const link = document.getElementById("referralUrlText")?.textContent || `${getActiveBaseUrl()}/?ref=Member`;
       if (navigator.clipboard) navigator.clipboard.writeText(link).catch(() => {});
       showToast("Referral link copied (L1: 10% | L2: 1%)");
+      setTimeout(() => { copyRefBtnLock = false; }, 900);
     }
 
     function shareLink(platform) {
@@ -3258,8 +3369,10 @@
     }
 
     function renderGreetingAvatar(letter) {
-      const savedImg = localStorage.getItem("ab_profile_photo");
-      const ch = (letter || localStorage.getItem("ab_welcome_name") || "M").trim().charAt(0).toUpperCase() || "M";
+      const curUser = getCurrentUser();
+      const savedImg = curUser ? getCurrentUserAvatar(curUser) : "";
+      const baseName = (curUser && curUser.fullName) ? curUser.fullName : (letter || "M");
+      const ch = String(baseName).trim().charAt(0).toUpperCase() || "M";
       const avEl = document.getElementById("greetingAvatar");
       const topAv = document.getElementById("topBrandAvatar");
       const profAv = document.getElementById("profileOverviewAvatar");
@@ -3277,18 +3390,29 @@
     }
 
     function triggerAvatarUpload() {
+      if (!getCurrentUser()) { showToast("Please login first"); return; }
       document.getElementById("avatarPhotoInput")?.click();
     }
 
     function handleAvatarUpload(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
+      const curUser = getCurrentUser();
+      if (!curUser) { showToast("Please login first"); return; }
       const reader = new FileReader();
       reader.onload = function(e) {
         if (typeof e.target?.result === "string") {
-          localStorage.setItem("ab_profile_photo", e.target.result);
-          renderGreetingAvatar();
-          showToast("Profile photo updated");
+          const accounts = getRegisteredAccounts();
+          const idx = accounts.findIndex(u => u.phone === curUser.phone);
+          if (idx >= 0) {
+            accounts[idx].profilePhoto = e.target.result;
+            accounts[idx].state = accounts[idx].state || {};
+            accounts[idx].state.profilePhoto = e.target.result;
+            saveRegisteredAccounts(accounts);
+            loadUserStateIntoApp(accounts[idx]);
+          }
+          renderGreetingAvatar(curUser.fullName);
+          showToast("Profile photo updated for your account");
         }
       };
       reader.readAsDataURL(file);
@@ -3297,7 +3421,6 @@
     function updateWelcomeName(fullName) {
       const clean = (fullName || "").trim();
       if (!clean) return;
-      localStorage.setItem("ab_welcome_name", clean);
       document.getElementById("greetingWelcomeLine").textContent = "Welcome back,";
       document.getElementById("greetingNameLine").textContent = clean;
       renderGreetingAvatar(clean.charAt(0).toUpperCase());
@@ -3356,7 +3479,7 @@
     updateDepositAccountBox();
     applyTheme();
     renderChallenges();
-    renderGreetingAvatar(localStorage.getItem("ab_welcome_name") || "M");
+    renderGreetingAvatar((getCurrentUser() && getCurrentUser().fullName) || "M");
 
     setInterval(() => {
       processPlanCycles();
