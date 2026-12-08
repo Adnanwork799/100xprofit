@@ -1327,7 +1327,7 @@
             <div class="sec-title-group"><span class="sec-dot"></span>Referral link</div>
             <span class="ref-banner-pill">L1: 10% | L2: 1%</span>
           </div>
-          <div class="label-muted">Share this link and earn 10% Level 1 &amp; 1% Level 2 commission</div>
+          <div class="label-muted">Share this link and earn 10% Level 1 &amp; 1% Level 2 commission (Requires own active plan)</div>
           <div class="ref-box">
             <span class="ref-link-text" id="referralUrlText">https://100xprofit-anod.vercel.app/?ref=Member</span>
             <button class="grad-btn" type="button" onclick="copyReferral()">Copy</button>
@@ -1390,7 +1390,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
               <div style="font-size:1.1rem;font-weight:800;letter-spacing:0.4px;">REFERRAL PROGRAM</div>
-              <div style="font-size:0.84rem;opacity:0.9;margin-top:2px;">Level 1: 10% | Level 2: 1%</div>
+              <div style="font-size:0.84rem;opacity:0.9;margin-top:2px;">Level 1: 10% | Level 2: 1% • Active Plan Required</div>
             </div>
             <span style="background:rgba(255,255,255,0.2);padding:6px 12px;border-radius:999px;font-size:0.8rem;font-weight:700;">10% / 1%</span>
           </div>
@@ -1398,6 +1398,7 @@
 
         <div class="card">
           <div style="font-weight:800;font-size:0.98rem;">Your Referral Link (L1: 10% | L2: 1%)</div>
+          <div class="label-muted" style="font-size:0.75rem;margin-top:4px;">Referral commission is credited only when you have at least one active plan.</div>
           <div class="ref-box">
             <span class="ref-link-text" id="teamReferralUrlText">https://100xprofit-anod.vercel.app/?ref=Member</span>
           </div>
@@ -1974,6 +1975,12 @@
       return "";
     }
 
+    function hasActivePlanForUser(userObj) {
+      if (!userObj || !userObj.state) return false;
+      const plans = Array.isArray(userObj.state.activePlans) ? userObj.state.activePlans : [];
+      return plans.some(p => p && String(p.status || "Active") === "Active");
+    }
+
     function distributeReferralCommissionsOnDeposit(accounts, depositorIdx, depositAmount, sourceLabel) {
       const amt = Number(depositAmount) || 0;
       if (amt <= 0 || !Array.isArray(accounts) || depositorIdx < 0 || !accounts[depositorIdx]) return;
@@ -1989,34 +1996,38 @@
       const l1Idx = accounts.findIndex(u => String(u.referralCode || "").trim() === l1Code);
       if (l1Idx >= 0 && l1Idx !== depositorIdx && l1Commission > 0) {
         const l1User = accounts[l1Idx];
-        l1User.state = l1User.state || {};
-        l1User.state.balance = (Number(l1User.state.balance) || 0) + l1Commission;
-        l1User.state.referralEarnings = (Number(l1User.state.referralEarnings) || 0) + l1Commission;
-        l1User.state.transactions = Array.isArray(l1User.state.transactions) ? l1User.state.transactions : [];
-        l1User.state.transactions.unshift({
-          title: `Level 1 (10%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
-          amount: l1Commission,
-          status: "Credited",
-          time: timeStr
-        });
-        accounts[l1Idx] = l1User;
+        if (hasActivePlanForUser(l1User)) {
+          l1User.state = l1User.state || {};
+          l1User.state.balance = (Number(l1User.state.balance) || 0) + l1Commission;
+          l1User.state.referralEarnings = (Number(l1User.state.referralEarnings) || 0) + l1Commission;
+          l1User.state.transactions = Array.isArray(l1User.state.transactions) ? l1User.state.transactions : [];
+          l1User.state.transactions.unshift({
+            title: `Level 1 (10%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
+            amount: l1Commission,
+            status: "Credited",
+            time: timeStr
+          });
+          accounts[l1Idx] = l1User;
+        }
 
         const l2Code = (l1User.referredByCode || "").trim();
         if (l2Code) {
           const l2Idx = accounts.findIndex(u => String(u.referralCode || "").trim() === l2Code);
           if (l2Idx >= 0 && l2Idx !== depositorIdx && l2Idx !== l1Idx && l2Commission > 0) {
             const l2User = accounts[l2Idx];
-            l2User.state = l2User.state || {};
-            l2User.state.balance = (Number(l2User.state.balance) || 0) + l2Commission;
-            l2User.state.referralEarnings = (Number(l2User.state.referralEarnings) || 0) + l2Commission;
-            l2User.state.transactions = Array.isArray(l2User.state.transactions) ? l2User.state.transactions : [];
-            l2User.state.transactions.unshift({
-              title: `Level 2 (1%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
-              amount: l2Commission,
-              status: "Credited",
-              time: timeStr
-            });
-            accounts[l2Idx] = l2User;
+            if (hasActivePlanForUser(l2User)) {
+              l2User.state = l2User.state || {};
+              l2User.state.balance = (Number(l2User.state.balance) || 0) + l2Commission;
+              l2User.state.referralEarnings = (Number(l2User.state.referralEarnings) || 0) + l2Commission;
+              l2User.state.transactions = Array.isArray(l2User.state.transactions) ? l2User.state.transactions : [];
+              l2User.state.transactions.unshift({
+                title: `Level 2 (1%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
+                amount: l2Commission,
+                status: "Credited",
+                time: timeStr
+              });
+              accounts[l2Idx] = l2User;
+            }
           }
         }
       }
@@ -2734,6 +2745,18 @@
       }
     }
 
+    function matchPlanExact(titleText, amt) {
+      const upperTitle = String(titleText || "").toUpperCase();
+      // Match explicit "PLAN <number>" word/boundary first
+      const planMatch = upperTitle.match(/\bPLAN\s*(\d+)\b/);
+      if (planMatch) {
+        const pid = Number(planMatch[1]);
+        const byId = plansList.find(p => p.id === pid);
+        if (byId) return byId;
+      }
+      return plansList.find(p => Number(p.investment) === Number(amt)) || null;
+    }
+
     function adminApproveUserDeposit(uIdx, dIdx) {
       const accounts = getRegisteredAccounts();
       const u = accounts[uIdx];
@@ -2743,9 +2766,7 @@
       const amt = Number(target.amount) || 0;
       u.state.totalDeposit = (Number(u.state.totalDeposit) || 0) + amt;
 
-      const matchedPlan = plansList.find(p =>
-        String(target.title || "").toUpperCase().includes(p.name) || Number(p.investment) === amt
-      );
+      const matchedPlan = matchPlanExact(target.title, amt);
       if (matchedPlan) {
         const now = Date.now();
         u.state.activePlans = Array.isArray(u.state.activePlans) ? u.state.activePlans : [];
@@ -2969,12 +2990,19 @@
         const completed = Number(plan.daysCompleted) || 0;
         if (completed >= maxDays) { plan.status = "Completed"; return; }
 
+        // Ensure dailyProfit always reflects exact plan definition from plansList if available
+        const defPlan = plansList.find(p => p.id === Number(plan.planId) || p.name === plan.planName);
+        const dailyRate = defPlan ? Number(defPlan.daily) : (Number(plan.dailyProfit) || 0);
+        if (defPlan && Number(plan.dailyProfit) !== dailyRate) {
+          plan.dailyProfit = dailyRate;
+        }
+
         const lastPayout = Number(plan.lastPayoutAt) || Number(plan.activatedAt) || now;
         const elapsed = now - lastPayout;
         if (elapsed >= CYCLE_MS) {
           const cyclesDue = Math.min(maxDays - completed, Math.floor(elapsed / CYCLE_MS));
           if (cyclesDue > 0) {
-            const totalCredit = cyclesDue * (Number(plan.dailyProfit) || 0);
+            const totalCredit = cyclesDue * dailyRate;
             appState.balance += totalCredit;
             appState.planBonusEarned += totalCredit;
             plan.daysCompleted = completed + cyclesDue;
@@ -3022,6 +3050,10 @@
       const now = Date.now();
       listEl.innerHTML = "";
       plans.forEach(plan => {
+        const defPlan = plansList.find(p => p.id === Number(plan.planId) || p.name === plan.planName);
+        const exactDaily = defPlan ? Number(defPlan.daily) : Number(plan.dailyProfit || 0);
+        const exactName = defPlan ? defPlan.name : (plan.planName || "PLAN");
+        const exactDays = defPlan ? Number(defPlan.days) : (Number(plan.days) || 45);
         const lastPayout = Number(plan.lastPayoutAt) || Number(plan.activatedAt) || now;
         const remMs = (lastPayout + CYCLE_MS) - now;
         const item = document.createElement("div");
@@ -3030,14 +3062,14 @@
         item.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <div>
-              <div style="font-weight:900;font-size:0.9rem;">${plan.planName} • ${plan.status}</div>
-              <div class="label-muted" style="font-size:0.72rem;">Cycle: ${plan.daysCompleted || 0}/${plan.days || 45} Days</div>
+              <div style="font-weight:900;font-size:0.9rem;">${exactName} • ${plan.status}</div>
+              <div class="label-muted" style="font-size:0.72rem;">Cycle: ${plan.daysCompleted || 0}/${exactDays} Days</div>
             </div>
-            <span class="status-pill">+PKR ${Number(plan.dailyProfit).toLocaleString()}/day</span>
+            <span class="status-pill">+PKR ${exactDaily.toLocaleString()}/day</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.78rem;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14);">
             <span class="label-muted">Next Profit: <strong style="color:#38bdf8;font-variant-numeric:tabular-nums;">${plan.status === "Completed" ? "Completed" : formatCountdown(remMs)}</strong></span>
-            <span style="font-weight:800;color:#10b981;font-variant-numeric:tabular-nums;">+${Number(plan.dailyProfit || 0).toLocaleString()} PKR</span>
+            <span style="font-weight:800;color:#10b981;font-variant-numeric:tabular-nums;">+${exactDaily.toLocaleString()} PKR</span>
           </div>
         `;
         listEl.appendChild(item);
@@ -3373,7 +3405,7 @@
         heading.textContent = "Daily & Referral Rewards";
         body.innerHTML = `
           <div class="log-item"><span>Fixed 24h Plan Cycle Profit</span><span class="status-pill">Active</span></div>
-          <div class="log-item"><span>Referral Commission (L1: 10% | L2: 1%)</span><span class="status-pill">Active</span></div>
+          <div class="log-item"><span>Referral Commission (L1: 10% | L2: 1% • Active Plan Required)</span><span class="status-pill">Active</span></div>
         `;
         return;
       }
@@ -3415,9 +3447,7 @@
       target.status = "Activated by Admin";
       const amt = Number(target.amount) || 0;
       appState.totalDeposit += amt;
-      const matchedPlan = plansList.find(p =>
-        String(target.title || "").toUpperCase().includes(p.name) || Number(p.investment) === amt
-      );
+      const matchedPlan = matchPlanExact(target.title, amt);
       if (matchedPlan) {
         const now = Date.now();
         appState.activePlans.unshift({
