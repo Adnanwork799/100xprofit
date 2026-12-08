@@ -1161,7 +1161,7 @@
     <div id="drawerAdminSection" style="display:none;">
       <div class="drawer-section-label">Admin Security</div>
       <button class="drawer-item" type="button" onclick="openAdminFromDrawer()">
-        <span class="drawer-item-left"><span class="drawer-item-ico bg-indigo"><svg class="ico ico-sm"><use href="#i-shield"/></svg></span><span>Admin Panel (2FA)</span></span>
+        <span class="drawer-item-left"><span class="drawer-item-ico bg-indigo"><svg class="ico ico-sm"><use href="#i-shield"/></svg></span><span>Admin</span></span>
         <svg class="ico ico-sm drawer-item-chevron"><use href="#i-chevron"/></svg>
       </button>
     </div>
@@ -1608,67 +1608,50 @@
           </button>
         </div>
 
-        <div class="card" id="adminPanelCard" style="display:none;border:1.5px solid rgba(56,189,248,0.45);">
+
+      </section>
+
+      <section class="screen" id="screen-admin">
+        <div class="card" style="border:1.5px solid rgba(56,189,248,0.45);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-            <div style="font-weight:900;font-size:1rem;">Admin Panel (03429668219)</div>
-            <span class="status-pill" id="admin2faStatusPill">Setup Required</span>
-          </div>
-          <div class="label-muted" style="font-size:0.76rem;margin-bottom:10px;" id="admin2faDescText">
-            First set up your Two-Step Verification PIN, then verify to unlock Admin Panel.
-          </div>
-
-          <div id="adminSetupBox">
-            <div class="field-block">
-              <label class="field-label" for="setupTwoStepPinInput">Setup 2FA PIN (Min 4 chars) *</label>
-              <input class="input-box" id="setupTwoStepPinInput" type="password" placeholder="Create new 2FA PIN" />
+            <div>
+              <div style="font-weight:900;font-size:1.02rem;">Admin Panel</div>
+              <div class="label-muted" style="font-size:0.74rem;">Authorized Number: 03429668219</div>
             </div>
-            <div class="field-block">
-              <label class="field-label" for="confirmTwoStepPinInput">Confirm 2FA PIN *</label>
-              <input class="input-box" id="confirmTwoStepPinInput" type="password" placeholder="Confirm 2FA PIN" />
-            </div>
-            <button class="grad-btn-wide" type="button" onclick="setupAdminTwoStepUI()">Setup Two-Step Verification</button>
+            <button class="preset-btn" type="button" onclick="switchTab('home')">Back Home</button>
           </div>
 
-          <div id="admin2faBox" style="display:none;">
-            <div class="field-block">
-              <label class="field-label" for="adminTwoStepPinInput">Two-Step Verification PIN *</label>
-              <input class="input-box" id="adminTwoStepPinInput" type="password" placeholder="Enter your 2FA PIN" />
-            </div>
-            <button class="grad-btn-wide" type="button" onclick="verifyAdminTwoStepUI()">Verify 2FA &amp; Unlock Admin</button>
-            <div style="text-align:center;margin-top:8px;">
-              <button type="button" onclick="reopenTwoStepSetup()" style="background:none;border:none;color:#38bdf8;font-size:0.76rem;font-weight:700;cursor:pointer;text-decoration:underline;">Reset / Change 2FA PIN</button>
-            </div>
-          </div>
-
-          <div id="adminActionsBox" style="display:none;margin-top:10px;">
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
-              <button class="preset-btn" type="button" onclick="openLogsSection('deposits')">Review Deposits</button>
-              <button class="preset-btn" type="button" onclick="openLogsSection('withdrawals')">Review Withdrawals</button>
-              <button class="preset-btn" type="button" onclick="toggleAdminUsersPanel()">Users &amp; Block</button>
-              <button class="preset-btn" type="button" onclick="runDuePlanCyclesFromUI()">Run 24h Plan Cycles</button>
+          <div id="adminFullWorkspace">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <button class="preset-btn" type="button" onclick="setAdminSectionTab('users')">All Users</button>
+              <button class="preset-btn" type="button" onclick="setAdminSectionTab('active_users')">Active Users</button>
+              <button class="preset-btn" type="button" onclick="setAdminSectionTab('no_deposit')">No Deposit Users</button>
+              <button class="preset-btn" type="button" onclick="setAdminSectionTab('manual_deposit')">Manual Deposit</button>
+              <button class="preset-btn" type="button" onclick="setAdminSectionTab('deposits')">Deposit Requests</button>
+              <button class="preset-btn" type="button" onclick="setAdminSectionTab('withdrawals')">Withdraw Requests</button>
+              <button class="preset-btn" type="button" onclick="runDuePlanCyclesFromUI()">Run 24h Cycles</button>
             </div>
 
-            <div id="adminUsersManagementBox" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.2);">
-              <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Manual Deposit &amp; User Control</div>
+            <div id="adminManualDepositPanel" style="display:none;margin-bottom:14px;padding:12px;border-radius:16px;border:1px solid rgba(148,163,184,0.2);background:rgba(15,23,42,0.18);">
+              <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Manually Add Deposit to Any User</div>
               <div class="field-block">
-                <label class="field-label" for="adminManualUserSelect">Select Registered User</label>
+                <label class="field-label" for="adminManualUserSelect">Select User</label>
                 <select class="input-box" id="adminManualUserSelect"></select>
               </div>
               <div class="field-block">
-                <label class="field-label" for="adminManualDepositAmount">Manual Deposit Amount (PKR)</label>
+                <label class="field-label" for="adminManualDepositAmount">Deposit Amount (PKR)</label>
                 <input class="input-box" id="adminManualDepositAmount" type="number" min="1" placeholder="Enter amount e.g. 200" />
               </div>
               <div class="field-block">
-                <label class="field-label" for="adminManualPlanSelect">Optional Fixed Plan Activation</label>
+                <label class="field-label" for="adminManualPlanSelect">Optional Fixed Plan</label>
                 <select class="input-box" id="adminManualPlanSelect">
                   <option value="">Credit Balance Only</option>
                 </select>
               </div>
-              <button class="grad-btn-wide" type="button" style="margin-bottom:14px;" onclick="adminAddManualDeposit()">Add Manual Deposit</button>
-
-              <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">All Registered Users</div>
-              <div id="adminUsersListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+              <button class="grad-btn-wide" type="button" onclick="adminAddManualDeposit()">Add Deposit Now</button>
             </div>
+
+            <div id="adminDynamicContent" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </div>
       </section>
@@ -1960,170 +1943,346 @@
 
     const ADMIN_2FA_SETUP_KEY = "ab_admin_2fa_pin_03429668219";
     let forceTwoStepSetupMode = false;
+    let activeAdminTab = "users";
+    let selectedAdminUserPhone = "";
 
-    function isAdminTwoStepConfigured() {
-      return Boolean(localStorage.getItem(ADMIN_2FA_SETUP_KEY));
+    function isAdminAccountLoggedIn() {
+      const cur = getCurrentUser();
+      return Boolean(cur && cur.phone === ADMIN_AUTHORIZED_PHONE);
     }
 
     function openAdminFromDrawer() {
       closeDrawer();
-      const cur = getCurrentUser();
-      if (!cur || cur.phone !== ADMIN_AUTHORIZED_PHONE) {
-        showToast("Admin panel is only for 03429668219");
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin option is only for 03429668219");
         return;
       }
-      switchTab("profile");
-      setTimeout(() => {
-        document.getElementById("adminPanelCard")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 120);
+      adminTwoStepUnlocked = true;
+      switchTab("admin");
+      setAdminSectionTab("users");
     }
 
     function refreshAdminVisibility(userObj) {
-      const card = document.getElementById("adminPanelCard");
       const drawerSec = document.getElementById("drawerAdminSection");
       const isAuthorized = Boolean(userObj && userObj.phone === ADMIN_AUTHORIZED_PHONE);
       if (drawerSec) drawerSec.style.display = isAuthorized ? "block" : "none";
-      if (!card) return;
-      card.style.display = isAuthorized ? "block" : "none";
       if (!isAuthorized) {
         adminTwoStepUnlocked = false;
         forceTwoStepSetupMode = false;
       }
-      updateAdmin2faUI();
     }
 
-    function reopenTwoStepSetup() {
-      forceTwoStepSetupMode = true;
-      adminTwoStepUnlocked = false;
-      updateAdmin2faUI();
+    function setAdminSectionTab(tabKey) {
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin access denied");
+        return;
+      }
+      activeAdminTab = tabKey;
+      const manualBox = document.getElementById("adminManualDepositPanel");
+      if (manualBox) {
+        manualBox.style.display = tabKey === "manual_deposit" ? "block" : "none";
+      }
+      populateAdminSelectors();
+      renderAdminWorkspace();
     }
 
-    function updateAdmin2faUI() {
-      const pill = document.getElementById("admin2faStatusPill");
-      const desc = document.getElementById("admin2faDescText");
-      const setupBox = document.getElementById("adminSetupBox");
-      const box2fa = document.getElementById("admin2faBox");
-      const actBox = document.getElementById("adminActionsBox");
-      const configured = isAdminTwoStepConfigured() && !forceTwoStepSetupMode;
+    function populateAdminSelectors() {
+      const sel = document.getElementById("adminManualUserSelect");
+      const planSel = document.getElementById("adminManualPlanSelect");
+      const accounts = getRegisteredAccounts();
 
-      if (adminTwoStepUnlocked) {
-        if (pill) {
-          pill.textContent = "2FA Verified";
-          pill.style.background = "rgba(16,185,129,0.22)";
-          pill.style.color = "#34d399";
+      if (planSel && planSel.options.length <= 1) {
+        plansList.forEach(p => {
+          const opt = document.createElement("option");
+          opt.value = String(p.id);
+          opt.textContent = `${p.name} (PKR ${p.investment.toLocaleString()} -> +PKR ${p.daily.toLocaleString()}/day)`;
+          planSel.appendChild(opt);
+        });
+      }
+
+      if (sel) {
+        const prevVal = selectedAdminUserPhone || sel.value;
+        sel.innerHTML = "";
+        accounts.forEach(u => {
+          const opt = document.createElement("option");
+          opt.value = u.phone;
+          opt.textContent = `${u.fullName} (${u.phone})${u.isBlocked ? " [BLOCKED]" : ""}`;
+          sel.appendChild(opt);
+        });
+        if (prevVal && accounts.some(u => u.phone === prevVal)) {
+          sel.value = prevVal;
         }
-        if (desc) desc.textContent = "Two-step verification complete. Admin controls are unlocked for 03429668219.";
-        if (setupBox) setupBox.style.display = "none";
-        if (box2fa) box2fa.style.display = "none";
-        if (actBox) actBox.style.display = "block";
-        return;
       }
-
-      if (!configured) {
-        if (pill) {
-          pill.textContent = "Setup Required";
-          pill.style.background = "rgba(245,158,11,0.2)";
-          pill.style.color = "#fbbf24";
-        }
-        if (desc) desc.textContent = "Setup your Two-Step Verification PIN first. Verification will be asked after setup.";
-        if (setupBox) setupBox.style.display = "block";
-        if (box2fa) box2fa.style.display = "none";
-        if (actBox) actBox.style.display = "none";
-        return;
-      }
-
-      if (pill) {
-        pill.textContent = "2FA Locked";
-        pill.style.background = "rgba(244,63,94,0.18)";
-        pill.style.color = "#fb7185";
-      }
-      if (desc) desc.textContent = "Two-step verification is active. Enter your PIN to unlock Admin Panel.";
-      if (setupBox) setupBox.style.display = "none";
-      if (box2fa) box2fa.style.display = "block";
-      if (actBox) actBox.style.display = "none";
     }
 
-    async function setupAdminTwoStepUI() {
-      const cur = getCurrentUser();
-      if (!cur || cur.phone !== ADMIN_AUTHORIZED_PHONE) {
-        showToast("Admin panel is strictly for 03429668219");
-        return;
-      }
-      const pin = (document.getElementById("setupTwoStepPinInput")?.value || "").trim();
-      const confPin = (document.getElementById("confirmTwoStepPinInput")?.value || "").trim();
-      if (!pin || pin.length < 4) {
-        showToast("2FA PIN must be at least 4 characters");
-        return;
-      }
-      if (pin !== confPin) {
-        showToast("2FA PIN and confirm PIN do not match");
-        return;
-      }
-
-      if (sbClient) {
-        try {
-          await sbClient.rpc("set_admin_two_step_pin", {
-            p_admin_phone: ADMIN_AUTHORIZED_PHONE,
-            p_new_pin: pin
-          });
-        } catch (err) {
-          console.warn("2FA setup RPC note:", err);
-        }
-      }
-
-      localStorage.setItem(ADMIN_2FA_SETUP_KEY, pin);
-      forceTwoStepSetupMode = false;
-      adminTwoStepUnlocked = false;
-      document.getElementById("setupTwoStepPinInput").value = "";
-      document.getElementById("confirmTwoStepPinInput").value = "";
-      updateAdmin2faUI();
-      showToast("Two-Step Verification setup complete! Now verify PIN to unlock.");
+    function selectAdminUserForDetails(phone) {
+      selectedAdminUserPhone = phone;
+      renderAdminWorkspace();
     }
 
-    async function verifyAdminTwoStepUI() {
-      const cur = getCurrentUser();
-      if (!cur || cur.phone !== ADMIN_AUTHORIZED_PHONE) {
-        showToast("Admin panel is strictly for 03429668219");
+    function renderAdminWorkspace() {
+      const wrap = document.getElementById("adminDynamicContent");
+      if (!wrap) return;
+      const accounts = getRegisteredAccounts();
+
+      if (activeAdminTab === "deposits") {
+        renderAdminDepositsList(wrap, accounts);
         return;
       }
-      const savedPin = localStorage.getItem(ADMIN_2FA_SETUP_KEY);
-      if (!savedPin) {
-        forceTwoStepSetupMode = true;
-        updateAdmin2faUI();
-        showToast("Please setup Two-Step Verification PIN first");
+      if (activeAdminTab === "withdrawals") {
+        renderAdminWithdrawalsList(wrap, accounts);
         return;
       }
-      const pin = (document.getElementById("adminTwoStepPinInput")?.value || "").trim();
-      if (!pin || pin.length < 4) {
-        showToast("Enter your two-step verification PIN");
+
+      let filteredUsers = accounts;
+      if (activeAdminTab === "active_users") {
+        filteredUsers = accounts.filter(u => {
+          const st = u.state || {};
+          return !u.isBlocked && ((Number(st.totalDeposit) || 0) > 0 || (Array.isArray(st.activePlans) && st.activePlans.length > 0));
+        });
+      } else if (activeAdminTab === "no_deposit") {
+        filteredUsers = accounts.filter(u => {
+          const st = u.state || {};
+          return (Number(st.totalDeposit) || 0) <= 0 && (!Array.isArray(st.deposits) || st.deposits.length === 0);
+        });
+      }
+
+      wrap.innerHTML = "";
+      if (!filteredUsers.length) {
+        wrap.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No users found in this category.</div>`;
         return;
       }
-      if (pin !== savedPin) {
-        showToast("Invalid Two-Step Verification PIN");
-        return;
+
+      filteredUsers.forEach(u => {
+        const st = u.state || {};
+        const bal = Number(st.balance) || 0;
+        const dep = Number(st.totalDeposit) || 0;
+        const wd = Number(st.totalWithdraw) || 0;
+        const plansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
+        const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleString() : "—";
+        const isBlocked = Boolean(u.isBlocked);
+        const isSelfAdmin = u.phone === ADMIN_AUTHORIZED_PHONE;
+        const hasDeposit = dep > 0;
+        const isExpanded = selectedAdminUserPhone === u.phone;
+
+        const item = document.createElement("div");
+        item.className = "log-item";
+        item.style.cssText = "flex-direction:column;align-items:stretch;gap:8px;cursor:pointer;";
+        item.innerHTML = `
+          <div onclick="selectAdminUserForDetails('${u.phone}')" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div style="font-weight:900;font-size:0.9rem;">${u.fullName}</div>
+              <div class="label-muted" style="font-size:0.74rem;">Number: <strong>${u.phone}</strong> • ${hasDeposit ? "Deposited" : "No Deposit"}</div>
+              <div class="label-muted" style="font-size:0.72rem;">Joined: ${joinedDate}</div>
+            </div>
+            <span class="status-pill" style="${isBlocked ? "background:rgba(244,63,94,0.2);color:#fb7185;" : ""}">${isBlocked ? "Blocked" : (hasDeposit ? "Active User" : "No Deposit")}</span>
+          </div>
+          ${isExpanded ? `
+            <div style="padding:10px;border-radius:12px;background:rgba(15,23,42,0.25);border:1px solid rgba(148,163,184,0.16);font-size:0.76rem;display:flex;flex-direction:column;gap:4px;">
+              <div><strong>Name:</strong> ${u.fullName}</div>
+              <div><strong>Phone:</strong> ${u.phone}</div>
+              <div><strong>Date Joined:</strong> ${joinedDate}</div>
+              <div><strong>Balance:</strong> PKR ${bal.toLocaleString()}</div>
+              <div><strong>Total Deposit:</strong> PKR ${dep.toLocaleString()}</div>
+              <div><strong>Total Withdraw:</strong> PKR ${wd.toLocaleString()}</div>
+              <div><strong>Active Plans:</strong> ${plansCount}</div>
+              <div><strong>Status:</strong> ${isBlocked ? "Blocked" : "Active"}</div>
+            </div>
+          ` : ""}
+          <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;">
+            <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="selectAdminUserForDetails('${u.phone}')">
+              ${isExpanded ? "Hide Details" : "View Details"}
+            </button>
+            <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="quickSelectManualDepositUser('${u.phone}')">
+              Manual Deposit
+            </button>
+            ${!isSelfAdmin ? `
+              <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="toggleBlockUserByPhone('${u.phone}')">
+                ${isBlocked ? "Unblock" : "Block"}
+              </button>
+            ` : ""}
+          </div>
+        `;
+        wrap.appendChild(item);
+      });
+    }
+
+    function quickSelectManualDepositUser(phone) {
+      selectedAdminUserPhone = phone;
+      activeAdminTab = "manual_deposit";
+      const manualBox = document.getElementById("adminManualDepositPanel");
+      if (manualBox) manualBox.style.display = "block";
+      populateAdminSelectors();
+      const sel = document.getElementById("adminManualUserSelect");
+      if (sel) sel.value = phone;
+      renderAdminWorkspace();
+    }
+
+    function renderAdminDepositsList(wrap, accounts) {
+      wrap.innerHTML = "";
+      let foundAny = false;
+      accounts.forEach((u, uIdx) => {
+        const deps = (u.state && Array.isArray(u.state.deposits)) ? u.state.deposits : [];
+        deps.forEach((d, dIdx) => {
+          foundAny = true;
+          const isPending = String(d.status || "").toLowerCase().includes("pending");
+          const row = document.createElement("div");
+          row.className = "log-item";
+          row.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
+          row.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-weight:800;">${u.fullName} (${u.phone})</div>
+                <div class="label-muted" style="font-size:0.74rem;">${d.title}</div>
+                <div class="label-muted" style="font-size:0.7rem;">Time: ${d.time || "—"}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:900;">PKR ${Number(d.amount || 0).toLocaleString()}</div>
+                <span class="status-pill">${d.status}</span>
+              </div>
+            </div>
+            ${d.screenshot ? `<img src="${d.screenshot}" alt="Proof" style="max-width:100%;max-height:160px;border-radius:10px;object-fit:contain;" />` : ""}
+            ${isPending ? `
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminApproveUserDeposit(${uIdx}, ${dIdx})">Approve Deposit</button>
+                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminRejectUserDeposit(${uIdx}, ${dIdx})">Reject</button>
+              </div>
+            ` : ""}
+          `;
+          wrap.appendChild(row);
+        });
+      });
+      if (!foundAny) {
+        wrap.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No deposit requests found.</div>`;
       }
-      if (sbClient) {
-        try {
-          const { error } = await sbClient.rpc("verify_admin_two_step", {
-            p_admin_phone: ADMIN_AUTHORIZED_PHONE,
-            p_pin: pin
-          });
-          if (error) {
-            console.warn("2FA verify RPC note:", error.message);
-          }
-        } catch (err) {
-          console.warn("2FA RPC note:", err);
-        }
+    }
+
+    function adminApproveUserDeposit(uIdx, dIdx) {
+      const accounts = getRegisteredAccounts();
+      const u = accounts[uIdx];
+      if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
+      const target = u.state.deposits[dIdx];
+      target.status = "Approved by Admin";
+      const amt = Number(target.amount) || 0;
+      u.state.totalDeposit = (Number(u.state.totalDeposit) || 0) + amt;
+
+      const matchedPlan = plansList.find(p =>
+        String(target.title || "").toUpperCase().includes(p.name) || Number(p.investment) === amt
+      );
+      if (matchedPlan) {
+        const now = Date.now();
+        u.state.activePlans = Array.isArray(u.state.activePlans) ? u.state.activePlans : [];
+        u.state.activePlans.unshift({
+          id: "act_" + now + "_" + Math.floor(Math.random() * 1000),
+          planId: matchedPlan.id,
+          planName: matchedPlan.name,
+          investment: matchedPlan.investment,
+          dailyProfit: matchedPlan.daily,
+          totalReturn: matchedPlan.total,
+          days: matchedPlan.days,
+          daysCompleted: 0,
+          activatedAt: now,
+          lastPayoutAt: now,
+          status: "Active"
+        });
+      } else {
+        u.state.balance = (Number(u.state.balance) || 0) + amt;
       }
-      adminTwoStepUnlocked = true;
-      updateAdmin2faUI();
-      document.getElementById("adminTwoStepPinInput").value = "";
-      showToast("2FA verified! Admin Panel unlocked for 03429668219.");
+
+      accounts[uIdx] = u;
+      saveRegisteredAccounts(accounts);
+      if (u.phone === getCurrentUserPhone()) {
+        loadUserStateIntoApp(u);
+      }
+      renderAdminWorkspace();
+      showToast(`Deposit approved for ${u.fullName}`);
+    }
+
+    function adminRejectUserDeposit(uIdx, dIdx) {
+      const accounts = getRegisteredAccounts();
+      const u = accounts[uIdx];
+      if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
+      u.state.deposits[dIdx].status = "Rejected";
+      accounts[uIdx] = u;
+      saveRegisteredAccounts(accounts);
+      if (u.phone === getCurrentUserPhone()) {
+        loadUserStateIntoApp(u);
+      }
+      renderAdminWorkspace();
+      showToast(`Deposit rejected for ${u.fullName}`);
+    }
+
+    function renderAdminWithdrawalsList(wrap, accounts) {
+      wrap.innerHTML = "";
+      let foundAny = false;
+      accounts.forEach((u, uIdx) => {
+        const wds = (u.state && Array.isArray(u.state.withdrawals)) ? u.state.withdrawals : [];
+        wds.forEach((w, wIdx) => {
+          foundAny = true;
+          const isPending = String(w.status || "").toLowerCase().includes("pending");
+          const row = document.createElement("div");
+          row.className = "log-item";
+          row.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
+          row.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-weight:800;">${u.fullName} (${u.phone})</div>
+                <div class="label-muted" style="font-size:0.74rem;">${w.title}</div>
+                <div class="label-muted" style="font-size:0.7rem;">Time: ${w.time || "—"}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:900;">PKR ${Number(w.amount || 0).toLocaleString()}</div>
+                <span class="status-pill">${w.status}</span>
+              </div>
+            </div>
+            ${isPending ? `
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminApproveUserWithdraw(${uIdx}, ${wIdx})">Approve Withdraw</button>
+                <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="adminRejectUserWithdraw(${uIdx}, ${wIdx})">Reject</button>
+              </div>
+            ` : ""}
+          `;
+          wrap.appendChild(row);
+        });
+      });
+      if (!foundAny) {
+        wrap.innerHTML = `<div class="label-muted" style="font-size:0.8rem;">No withdrawal requests found.</div>`;
+      }
+    }
+
+    function adminApproveUserWithdraw(uIdx, wIdx) {
+      const accounts = getRegisteredAccounts();
+      const u = accounts[uIdx];
+      if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
+      const target = u.state.withdrawals[wIdx];
+      target.status = "Approved by Admin";
+      u.state.totalWithdraw = (Number(u.state.totalWithdraw) || 0) + (Number(target.amount) || 0);
+      accounts[uIdx] = u;
+      saveRegisteredAccounts(accounts);
+      if (u.phone === getCurrentUserPhone()) {
+        loadUserStateIntoApp(u);
+      }
+      renderAdminWorkspace();
+      showToast(`Withdrawal approved for ${u.fullName}`);
+    }
+
+    function adminRejectUserWithdraw(uIdx, wIdx) {
+      const accounts = getRegisteredAccounts();
+      const u = accounts[uIdx];
+      if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
+      u.state.withdrawals[wIdx].status = "Rejected";
+      accounts[uIdx] = u;
+      saveRegisteredAccounts(accounts);
+      if (u.phone === getCurrentUserPhone()) {
+        loadUserStateIntoApp(u);
+      }
+      renderAdminWorkspace();
+      showToast(`Withdrawal rejected for ${u.fullName}`);
     }
 
     async function runDuePlanCyclesFromUI() {
-      if (!adminTwoStepUnlocked) {
-        showToast("Verify 2FA PIN first");
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin access denied");
         return;
       }
       processPlanCycles();
@@ -2131,6 +2290,7 @@
         try { await sbClient.rpc("process_due_24h_plan_cycles"); } catch {}
       }
       syncAllUIAndPersist();
+      renderAdminWorkspace();
       showToast("24h fixed plan cycles processed");
     }
 
@@ -2455,7 +2615,7 @@
         const div = document.createElement("div");
         div.className = "log-item";
         const isPendingAdmin = String(item.status || "").toLowerCase().includes("pending");
-        const canAdminAct = isPendingAdmin && getCurrentUserPhone() === ADMIN_AUTHORIZED_PHONE && adminTwoStepUnlocked;
+        const canAdminAct = isPendingAdmin && isAdminAccountLoggedIn();
         const adminBtns = canAdminAct
           ? `<div style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end;">
                <button class="preset-btn" type="button" style="padding:4px 8px;font-size:0.7rem;" onclick="adminApproveDeposit(${idx})">Activate</button>
@@ -2521,99 +2681,15 @@
     function logoutAccount() {
       closeDrawer();
       adminTwoStepUnlocked = false;
-      const box = document.getElementById("adminUsersManagementBox");
-      if (box) box.style.display = "none";
       localStorage.removeItem(CURRENT_USER_KEY);
       setAuthMode("login");
       document.getElementById("authGateOverlay").style.display = "flex";
       showToast("Logged out");
     }
 
-    function toggleAdminUsersPanel() {
-      if (!adminTwoStepUnlocked || getCurrentUserPhone() !== ADMIN_AUTHORIZED_PHONE) {
-        showToast("Verify 2FA PIN first");
-        return;
-      }
-      const box = document.getElementById("adminUsersManagementBox");
-      if (!box) return;
-      const nextOpen = box.style.display === "none";
-      box.style.display = nextOpen ? "block" : "none";
-      if (nextOpen) {
-        renderAdminUsersAndManualForm();
-      }
-    }
-
-    function renderAdminUsersAndManualForm() {
-      const sel = document.getElementById("adminManualUserSelect");
-      const planSel = document.getElementById("adminManualPlanSelect");
-      const listEl = document.getElementById("adminUsersListContainer");
-      const accounts = getRegisteredAccounts();
-
-      if (planSel && planSel.options.length <= 1) {
-        plansList.forEach(p => {
-          const opt = document.createElement("option");
-          opt.value = String(p.id);
-          opt.textContent = `${p.name} (PKR ${p.investment.toLocaleString()} -> +PKR ${p.daily.toLocaleString()}/day)`;
-          planSel.appendChild(opt);
-        });
-      }
-
-      if (sel) {
-        const prevVal = sel.value;
-        sel.innerHTML = "";
-        accounts.forEach(u => {
-          const opt = document.createElement("option");
-          opt.value = u.phone;
-          opt.textContent = `${u.fullName} (${u.phone})${u.isBlocked ? " [BLOCKED]" : ""}`;
-          sel.appendChild(opt);
-        });
-        if (prevVal && accounts.some(u => u.phone === prevVal)) {
-          sel.value = prevVal;
-        }
-      }
-
-      if (!listEl) return;
-      listEl.innerHTML = "";
-      if (!accounts.length) {
-        listEl.innerHTML = `<div class="label-muted" style="font-size:0.78rem;">No registered users found.</div>`;
-        return;
-      }
-
-      accounts.forEach(u => {
-        const st = u.state || {};
-        const bal = Number(st.balance) || 0;
-        const dep = Number(st.totalDeposit) || 0;
-        const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—";
-        const isBlocked = Boolean(u.isBlocked);
-        const isSelfAdmin = u.phone === ADMIN_AUTHORIZED_PHONE;
-
-        const row = document.createElement("div");
-        row.className = "log-item";
-        row.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
-        row.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-            <div>
-              <div style="font-weight:800;">${u.fullName}</div>
-              <div class="label-muted" style="font-size:0.72rem;">Phone: ${u.phone} • Joined: ${joinedDate}</div>
-              <div class="label-muted" style="font-size:0.72rem;">Balance: PKR ${bal.toLocaleString()} • Total Deposit: PKR ${dep.toLocaleString()}</div>
-            </div>
-            <span class="status-pill" style="${isBlocked ? "background:rgba(244,63,94,0.2);color:#fb7185;" : ""}">${isBlocked ? "Blocked" : "Active"}</span>
-          </div>
-          ${!isSelfAdmin ? `
-            <div style="display:flex;justify-content:flex-end;gap:8px;">
-              <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="toggleBlockUserByPhone('${u.phone}')">
-                ${isBlocked ? "Unblock User" : "Block User"}
-              </button>
-            </div>
-          ` : `<div class="label-muted" style="font-size:0.7rem;text-align:right;">Admin Account</div>`}
-        `;
-        listEl.appendChild(row);
-      });
-    }
-
     function toggleBlockUserByPhone(targetPhone) {
-      if (!adminTwoStepUnlocked || getCurrentUserPhone() !== ADMIN_AUTHORIZED_PHONE) {
-        showToast("Verify 2FA PIN first");
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin access denied");
         return;
       }
       if (!targetPhone || targetPhone === ADMIN_AUTHORIZED_PHONE) return;
@@ -2626,13 +2702,14 @@
       accounts[idx].isBlocked = !Boolean(accounts[idx].isBlocked);
       const nowBlocked = accounts[idx].isBlocked;
       saveRegisteredAccounts(accounts);
-      renderAdminUsersAndManualForm();
+      populateAdminSelectors();
+      renderAdminWorkspace();
       showToast(nowBlocked ? `${accounts[idx].fullName} blocked` : `${accounts[idx].fullName} unblocked`);
     }
 
     function adminAddManualDeposit() {
-      if (!adminTwoStepUnlocked || getCurrentUserPhone() !== ADMIN_AUTHORIZED_PHONE) {
-        showToast("Verify 2FA PIN first");
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin access denied");
         return;
       }
       const targetPhone = document.getElementById("adminManualUserSelect")?.value || "";
@@ -2701,7 +2778,8 @@
       if (document.getElementById("adminManualPlanSelect")) {
         document.getElementById("adminManualPlanSelect").value = "";
       }
-      renderAdminUsersAndManualForm();
+      populateAdminSelectors();
+      renderAdminWorkspace();
       showToast(`Manual deposit PKR ${amt.toLocaleString()} added for ${userObj.fullName}`);
     }
 
