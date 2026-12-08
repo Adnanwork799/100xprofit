@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Signup & Login (v9)</title>
+  <title>Step 4 - Root Cause & Signup Fix (v10)</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -13,7 +13,7 @@
       color: #f8fafc;
     }
     .wrap {
-      max-width: 760px;
+      max-width: 780px;
       margin: 0 auto;
     }
     .card {
@@ -129,9 +129,9 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Signup &amp; Login (v9)</h1>
-      <p class="muted">Direct REST insert with XHR + Fetch fallback, instant touch feedback, and live debug log.</p>
-      <div id="statusBar" class="status">Status: Ready (v9 loaded)</div>
+      <h1>Step 4: Signup &amp; Login (v10)</h1>
+      <p class="muted">Live URL aur real network/DB response capture ke saath direct REST auth.</p>
+      <div id="statusBar" class="status">Status: Ready (v10 loaded)</div>
 
       <div id="authSection" class="grid-2">
         <!-- LOGIN PANEL -->
@@ -171,6 +171,7 @@
           </div>
           <div class="actions">
             <button id="btnSignup" type="button" class="blue">Create Account</button>
+            <button id="btnDiag" type="button" class="ghost">Run DB Check</button>
           </div>
         </div>
       </div>
@@ -196,7 +197,7 @@
 
     <div class="card">
       <h2>Step 4 Output</h2>
-      <pre id="debugBox">Ready...</pre>
+      <pre id="debugBox">Page URL: pending...</pre>
     </div>
   </div>
 
@@ -220,10 +221,23 @@
       function setOutput(title, payload) {
         const el = document.getElementById('debugBox');
         if (!el) return;
-        el.textContent = title + '
+        const meta = {
+          href: window.location.href,
+          pathname: window.location.pathname,
+          timestamp: new Date().toISOString()
+        };
+        el.textContent =
+          title + '
+' +
+          'URL: ' + meta.href + '
+' +
+          'Path: ' + meta.pathname + '
 
-' + JSON.stringify(payload, null, 2);
+' +
+          JSON.stringify(payload, null, 2);
       }
+
+      setOutput('Loaded v10:', { status: 'Ready', busy: false });
 
       window.onerror = function (message, source, lineno, colno, error) {
         busy = false;
@@ -246,7 +260,7 @@
 
       function setBusyState(state, msg) {
         busy = state;
-        ['btnLogin', 'btnSignup', 'btnPass'].forEach(function (id) {
+        ['btnLogin', 'btnSignup', 'btnPass', 'btnDiag'].forEach(function (id) {
           const btn = document.getElementById(id);
           if (btn) btn.disabled = state;
         });
@@ -305,7 +319,8 @@
               resolve({
                 ok: xhr.status >= 200 && xhr.status < 300,
                 status: xhr.status,
-                data: parsed
+                data: parsed,
+                transport: 'xhr'
               });
             };
             xhr.onerror = function () {
@@ -351,7 +366,7 @@
             } catch (_) {
               parsed = rawText;
             }
-            return { ok: res.ok, status: res.status, data: parsed };
+            return { ok: res.ok, status: res.status, data: parsed, transport: 'fetch' };
           } catch (fetchErr) {
             return await xhrRequest(url, method, headers, bodyStr);
           } finally {
@@ -365,6 +380,24 @@
       async function fetchAccountByPhone(phone) {
         const q = 'portal_accounts?phone=eq.' + encodeURIComponent(phone) + '&select=*&limit=1';
         return await sbRest(q);
+      }
+
+      async function runDbDiagnostic() {
+        const now = Date.now();
+        if (now - lastTriggerTime < 200) return;
+        lastTriggerTime = now;
+
+        setBusyState(true, 'Running DB diagnostic...');
+        try {
+          const probe = await sbRest('portal_accounts?select=*&limit=3');
+          setBusyState(false);
+          setStatus('DB Probe HTTP ' + probe.status, probe.ok ? 'ok' : 'err');
+          setOutput('DB Diagnostic Result:', probe);
+        } catch (err) {
+          setBusyState(false);
+          setStatus('DB Probe Error: ' + (err && err.message ? err.message : String(err)), 'err');
+          setOutput('DB Diagnostic Exception:', { message: err && err.message ? err.message : String(err) });
+        }
       }
 
       async function insertAccountWithFallback(baseData) {
@@ -391,7 +424,7 @@
           });
           lastRes = ins;
           if (ins.ok) {
-            return { ok: true, data: ins.data, usedPayload: attemptBody[0], attempt: i + 1 };
+            return { ok: true, data: ins.data, usedPayload: attemptBody[0], attempt: i + 1, rawResponse: ins };
           }
           const errStr = JSON.stringify(ins.data || '');
           const isMissingColumn = ins.status === 400 && (
@@ -408,7 +441,7 @@
 
       async function handleSignup() {
         const now = Date.now();
-        if (now - lastTriggerTime < 250) return;
+        if (now - lastTriggerTime < 200) return;
         lastTriggerTime = now;
 
         setStatus('Create Account pressed — checking fields...');
@@ -486,7 +519,8 @@
           setStatus('Account ban gaya aur password save ho gaya!', 'ok');
           setOutput('Signup Success:', {
             attempt: insResult.attempt,
-            account: created
+            account: created,
+            rawResponse: insResult.rawResponse
           });
         } catch (err) {
           setBusyState(false);
@@ -497,7 +531,7 @@
 
       async function handleLogin() {
         const now = Date.now();
-        if (now - lastTriggerTime < 250) return;
+        if (now - lastTriggerTime < 200) return;
         lastTriggerTime = now;
 
         setStatus('Login pressed — credentials check ho rahe hain...');
@@ -557,7 +591,7 @@
 
       async function handlePasswordUpdate() {
         const now = Date.now();
-        if (now - lastTriggerTime < 250) return;
+        if (now - lastTriggerTime < 200) return;
         lastTriggerTime = now;
 
         if (busy || !currentUser) return;
@@ -610,18 +644,15 @@
       function bindButton(id, fn) {
         const btn = document.getElementById(id);
         if (!btn) return;
-        btn.addEventListener('click', function (ev) {
-          ev.preventDefault();
+        btn.onclick = function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
           fn();
-        });
-        btn.addEventListener('touchend', function (ev) {
-          ev.preventDefault();
-          fn();
-        }, { passive: false });
+        };
       }
 
       bindButton('btnLogin', handleLogin);
       bindButton('btnSignup', handleSignup);
+      bindButton('btnDiag', runDbDiagnostic);
       bindButton('btnPass', handlePasswordUpdate);
       bindButton('btnLogout', handleLogout);
 
@@ -629,7 +660,7 @@
         let savedPhone = '';
         try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
         if (!savedPhone) {
-          setStatus('Ready (v9 loaded)');
+          setStatus('Ready (v10 loaded)');
           return;
         }
 
@@ -643,11 +674,11 @@
             setOutput('Restored Account:', res.data[0]);
           } else {
             setBusyState(false);
-            setStatus('Ready (v9 loaded)');
+            setStatus('Ready (v10 loaded)');
           }
         } catch (_) {
           setBusyState(false);
-          setStatus('Ready (v9 loaded)');
+          setStatus('Ready (v10 loaded)');
         }
       })();
     })();
