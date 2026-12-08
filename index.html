@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Signup & Login (v8)</title>
+  <title>Step 4 - Signup & Login (v9)</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -129,9 +129,9 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Signup &amp; Login (v8)</h1>
-      <p class="muted">Direct REST insert with XHR + Fetch fallback, touch/pointer support, and live debug log.</p>
-      <div id="statusBar" class="status">Status: Ready (v8 loaded)</div>
+      <h1>Step 4: Signup &amp; Login (v9)</h1>
+      <p class="muted">Direct REST insert with XHR + Fetch fallback, instant touch feedback, and live debug log.</p>
+      <div id="statusBar" class="status">Status: Ready (v9 loaded)</div>
 
       <div id="authSection" class="grid-2">
         <!-- LOGIN PANEL -->
@@ -629,7 +629,7 @@
         let savedPhone = '';
         try { savedPhone = localStorage.getItem(SESSION_KEY) || ''; } catch (_) {}
         if (!savedPhone) {
-          setStatus('Ready (v8 loaded)');
+          setStatus('Ready (v9 loaded)');
           return;
         }
 
@@ -643,11 +643,11 @@
             setOutput('Restored Account:', res.data[0]);
           } else {
             setBusyState(false);
-            setStatus('Ready (v8 loaded)');
+            setStatus('Ready (v9 loaded)');
           }
         } catch (_) {
           setBusyState(false);
-          setStatus('Ready (v8 loaded)');
+          setStatus('Ready (v9 loaded)');
         }
       })();
     })();
