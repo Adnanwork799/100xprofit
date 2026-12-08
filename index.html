@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Fast Signup, Login & Password</title>
+  <title>Step 4 - Signup & Login</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
       margin: 0;
-      padding: 18px;
+      padding: 16px;
       background: #0b1120;
       color: #f8fafc;
     }
     .wrap {
-      max-width: 720px;
+      max-width: 740px;
       margin: 0 auto;
     }
     .card {
@@ -38,27 +38,21 @@
     }
     .status.ok { border-color: #16a34a; color: #86efac; }
     .status.err { border-color: #dc2626; color: #fca5a5; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
     }
-    .tab-btn {
-      padding: 9px 14px;
-      border-radius: 9px;
-      border: 1px solid #334155;
+    @media (max-width: 660px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
       background: #0f172a;
-      color: #e2e8f0;
-      font-weight: 600;
-      cursor: pointer;
+      border: 1px solid #273549;
+      border-radius: 12px;
+      padding: 14px;
     }
-    .tab-btn.active {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #fff;
-    }
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 11px; }
     label {
       display: block;
       font-size: 13px;
@@ -70,7 +64,7 @@
       padding: 10px 12px;
       border-radius: 9px;
       border: 1px solid #334155;
-      background: #0f172a;
+      background: #020617;
       color: #fff;
       font-size: 14px;
     }
@@ -108,7 +102,6 @@
       cursor: pointer;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .hidden { display: none !important; }
     .session-box {
       background: #0f172a;
       border: 1px solid #1e293b;
@@ -133,18 +126,14 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Fast Signup, Login & Password</h1>
-      <p class="muted">Zero background loops. Direct action-only Supabase REST sync for portal_accounts.</p>
+      <h1>Step 4: Signup, Login & Password</h1>
+      <p class="muted">Dono boxes (Login aur Create Account) seedha samne khule hain — kisi tab click par depend nahi.</p>
       <div id="statusBar" class="status">Status: Ready</div>
 
-      <div id="authSection">
-        <div class="tabs">
-          <button id="tabLogin" type="button" class="tab-btn active">Login</button>
-          <button id="tabSignup" type="button" class="tab-btn">Create Account (Signup)</button>
-        </div>
-
-        <!-- LOGIN BOX -->
-        <div id="loginBox">
+      <div id="authSection" class="grid-2">
+        <!-- LOGIN PANEL -->
+        <div class="panel" id="loginPanel">
+          <h2>Login</h2>
           <div class="field">
             <label for="loginPhone">Phone Number</label>
             <input id="loginPhone" name="username" type="tel" autocomplete="username" placeholder="03001234567" />
@@ -158,8 +147,9 @@
           </div>
         </div>
 
-        <!-- SIGNUP BOX -->
-        <div id="signupBox" class="hidden">
+        <!-- SIGNUP PANEL -->
+        <div class="panel" id="signupPanel">
+          <h2>Create Account (Sign Up)</h2>
           <div class="field">
             <label for="signupName">Full Name</label>
             <input id="signupName" name="name" type="text" autocomplete="name" placeholder="Poora naam" />
@@ -183,7 +173,7 @@
       </div>
 
       <!-- LOGGED IN VIEW -->
-      <div id="accountSection" class="hidden">
+      <div id="accountSection" style="display:none;">
         <h3>Active Session</h3>
         <div id="sessionInfo" class="session-box"></div>
 
@@ -241,34 +231,12 @@
       return String(raw || '').replace(/\D+/g, '').trim();
     }
 
-    function switchMode(mode) {
-      const isLogin = mode === 'login';
-      const loginBox = document.getElementById('loginBox');
-      const signupBox = document.getElementById('signupBox');
-      const tabLogin = document.getElementById('tabLogin');
-      const tabSignup = document.getElementById('tabSignup');
-
-      if (isLogin) {
-        loginBox.style.display = 'block';
-        signupBox.style.display = 'none';
-        tabLogin.classList.add('active');
-        tabSignup.classList.remove('active');
-        setStatus('Login mode active');
-      } else {
-        loginBox.style.display = 'none';
-        signupBox.style.display = 'block';
-        tabLogin.classList.remove('active');
-        tabSignup.classList.add('active');
-        setStatus('Create Account (Signup) mode active');
-      }
-    }
-
     function renderSession(user) {
       currentUser = user;
       const authSec = document.getElementById('authSection');
       const accSec = document.getElementById('accountSection');
       if (!user) {
-        authSec.style.display = 'block';
+        authSec.style.display = 'grid';
         accSec.style.display = 'none';
         document.getElementById('sessionInfo').innerHTML = '';
         return;
@@ -490,36 +458,10 @@
       setOutput('Session cleared.', {});
     }
 
-    function bindEvents() {
-      const tabLogin = document.getElementById('tabLogin');
-      const tabSignup = document.getElementById('tabSignup');
-      const btnLogin = document.getElementById('btnLogin');
-      const btnSignup = document.getElementById('btnSignup');
-      const btnPass = document.getElementById('btnPass');
-      const btnLogout = document.getElementById('btnLogout');
-
-      if (tabLogin) {
-        tabLogin.onclick = function () { switchMode('login'); };
-      }
-      if (tabSignup) {
-        tabSignup.onclick = function () { switchMode('signup'); };
-      }
-      if (btnLogin) {
-        btnLogin.onclick = handleLogin;
-      }
-      if (btnSignup) {
-        btnSignup.onclick = handleSignup;
-      }
-      if (btnPass) {
-        btnPass.onclick = handlePasswordUpdate;
-      }
-      if (btnLogout) {
-        btnLogout.onclick = handleLogout;
-      }
-    }
-
-    bindEvents();
-    switchMode('login');
+    document.getElementById('btnLogin').onclick = handleLogin;
+    document.getElementById('btnSignup').onclick = handleSignup;
+    document.getElementById('btnPass').onclick = handlePasswordUpdate;
+    document.getElementById('btnLogout').onclick = handleLogout;
 
     (async function initOnce() {
       let savedPhone = '';
