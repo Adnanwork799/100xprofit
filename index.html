@@ -1150,15 +1150,13 @@
     <symbol id="i-support" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
   </svg>
 
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
   <aside class="drawer-panel" id="drawerPanel" aria-label="Menu">
     <div class="drawer-head">
-      <div>
-        <div style="font-weight:900;font-size:0.95rem;" id="drawerUserTitle">Member Portal</div>
-        <div class="label-muted" style="font-size:0.72rem;" id="drawerUserSub">Secure Journey</div>
-      </div>
+      <div style="font-weight:900;font-size:0.95rem;">Menu</div>
       <button class="top-btn" type="button" onclick="closeDrawer()" aria-label="Close Menu">
         <svg class="ico"><use href="#i-close"/></svg>
       </button>
@@ -1166,52 +1164,52 @@
 
     <div class="drawer-section-label">Navigation</div>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('home')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-indigo"><svg class="ico ico-sm"><use href="#i-home"/></svg></span><span>Home</span></span>
-      <span class="drawer-step">01</span>
+      <span>Home</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-home"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('challenge')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-amber"><svg class="ico ico-sm"><use href="#i-award"/></svg></span><span>Plans</span></span>
-      <span class="drawer-step">02</span>
+      <span>Plans</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-award"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('deposit')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-green"><svg class="ico ico-sm"><use href="#i-arrow-down"/></svg></span><span>Deposit</span></span>
-      <span class="drawer-step">03</span>
+      <span>Deposit</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-arrow-down"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('withdraw')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-red"><svg class="ico ico-sm"><use href="#i-arrow-up"/></svg></span><span>Withdraw</span></span>
-      <span class="drawer-step">04</span>
+      <span>Withdraw</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-arrow-up"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('team')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-violet"><svg class="ico ico-sm"><use href="#i-users"/></svg></span><span>Team</span></span>
-      <span class="drawer-step">05</span>
+      <span>Team</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-users"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('profile')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-cyan"><svg class="ico ico-sm"><use href="#i-user"/></svg></span><span>Profile</span></span>
-      <span class="drawer-step">06</span>
+      <span>Profile</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-user"/></svg>
     </button>
 
     <div class="drawer-section-label">History &amp; Support</div>
     <button class="drawer-item" type="button" onclick="openLogsSection('deposits')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-green"><svg class="ico ico-sm"><use href="#i-doc"/></svg></span><span>Deposit History</span></span>
-      <span class="drawer-step">07</span>
+      <span>Deposit History</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-doc"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="openLogsSection('withdrawals')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-red"><svg class="ico ico-sm"><use href="#i-arrow-up"/></svg></span><span>Withdraw History</span></span>
-      <span class="drawer-step">08</span>
+      <span>Withdraw History</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-arrow-up"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="openLogsSection('transactions')">
-      <span class="drawer-item-left"><span class="drawer-ico-box bg-cyan"><svg class="ico ico-sm"><use href="#i-swap"/></svg></span><span>Transactions</span></span>
-      <span class="drawer-step">09</span>
+      <span>Transactions</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-swap"/></svg>
     </button>
     <button class="drawer-item" type="button" onclick="openWhatsAppSupport()">
-      <span class="drawer-item-left"><span class="drawer-ico-box"><svg class="ico ico-sm"><use href="#i-support"/></svg></span><span>Support</span></span>
-      <span class="drawer-step">10</span>
+      <span>Support</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-support"/></svg>
     </button>
 
     <div class="drawer-section-label">Account</div>
     <button class="drawer-item" type="button" onclick="logoutAccount()">
-      <span class="drawer-item-left"><span class="drawer-ico-box"><svg class="ico ico-sm"><use href="#i-close"/></svg></span><span>Logout</span></span>
-      <span class="drawer-step">11</span>
+      <span>Logout</span>
+      <svg class="ico ico-sm" style="color:var(--muted-dark);"><use href="#i-logout"/></svg>
     </button>
   </aside>
 
@@ -1226,10 +1224,7 @@
         <span style="font-size:0.7rem;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(16,185,129,0.16);color:#34d399;white-space:nowrap;">Secure Future</span>
       </div>
 
-      <div id="savedAccountsBox" style="display:none;margin-bottom:14px;padding:12px;border-radius:16px;background:#131f40;border:1px solid rgba(56,189,248,0.25);">
-        <div style="font-size:0.74rem;font-weight:800;color:#38bdf8;text-transform:uppercase;margin-bottom:8px;">Saved Accounts (Tap to Login)</div>
-        <div id="savedAccountsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
+
 
       <div id="authSignupForm">
         <div class="field-block">
@@ -1238,7 +1233,7 @@
         </div>
         <div class="field-block">
           <label class="field-label" for="signupPhone">Phone Number *</label>
-          <input class="input-box" id="signupPhone" type="tel" placeholder="03XXXXXXXXX or +923XXXXXXXXX" autocomplete="tel" />
+          <input class="input-box" id="signupPhone" type="tel" placeholder="03XXXXXXXXX" autocomplete="tel" />
         </div>
         <div class="field-block">
           <label class="field-label" for="signupPassword">Password *</label>
@@ -1258,7 +1253,7 @@
       <div id="authLoginForm" style="display:none;">
         <div class="field-block">
           <label class="field-label" for="loginPhone">Phone Number *</label>
-          <input class="input-box" id="loginPhone" type="tel" placeholder="03XXXXXXXXX or +923XXXXXXXXX" autocomplete="tel" />
+          <input class="input-box" id="loginPhone" type="tel" placeholder="03XXXXXXXXX" autocomplete="tel" />
         </div>
         <div class="field-block">
           <label class="field-label" for="loginPassword">Password *</label>
@@ -1893,30 +1888,7 @@
     }
 
     function renderSavedAccountsPicker() {
-      const accounts = getRegisteredAccounts();
-      const box = document.getElementById("savedAccountsBox");
-      const listEl = document.getElementById("savedAccountsList");
-      if (!box || !listEl) return;
-      if (!accounts.length) {
-        box.style.display = "none";
-        return;
-      }
-      box.style.display = "block";
-      listEl.innerHTML = "";
-      accounts.forEach(acc => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.style.cssText = "display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.22);background:#0e1730;color:#f8fafc;cursor:pointer;text-align:left;";
-        btn.innerHTML = `
-          <div>
-            <div style="font-weight:800;font-size:0.86rem;">${acc.fullName}</div>
-            <div style="font-size:0.72rem;color:#94a3b8;">${acc.phone} • Bal: PKR ${Number(acc.state?.balance || 0).toFixed(2)}</div>
-          </div>
-          <span style="font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(79,70,229,0.25);color:#93c5fd;">Login</span>
-        `;
-        btn.onclick = () => quickLoginSavedAccount(acc.phone);
-        listEl.appendChild(btn);
-      });
+      // Saved accounts auto-picker intentionally removed
     }
 
     function quickLoginSavedAccount(phone) {
@@ -1938,8 +1910,8 @@
         showToast("Please enter your full name");
         return;
       }
-      if (!phone) {
-        showToast("Please enter your phone number");
+      if (!phone || !/^0\d{9,11}$/.test(phone)) {
+        showToast("Please enter phone number starting with 0 (e.g. 03XXXXXXXXX)");
         return;
       }
       if (!password || !confirmPassword) {
@@ -1987,8 +1959,12 @@
     async function handleLoginSubmit() {
       const phone = (document.getElementById("loginPhone")?.value || "").trim();
       const password = document.getElementById("loginPassword")?.value || "";
-      if (!phone || !password) {
-        showToast("Please enter phone number and password");
+      if (!phone || !/^0\d{9,11}$/.test(phone)) {
+        showToast("Please enter phone number starting with 0 (e.g. 03XXXXXXXXX)");
+        return;
+      }
+      if (!password) {
+        showToast("Please enter password");
         return;
       }
       let acc = getRegisteredAccounts().find(u => u.phone === phone && u.password === password);
@@ -2029,13 +2005,9 @@
       const pName = document.getElementById("profileMetaName");
       const pPhone = document.getElementById("profileMetaPhone");
       const pDisp = document.getElementById("profileDisplayName");
-      const dTitle = document.getElementById("drawerUserTitle");
-      const dSub = document.getElementById("drawerUserSub");
       if (pName) pName.textContent = userObj.fullName;
       if (pPhone) pPhone.textContent = userObj.phone;
       if (pDisp) pDisp.textContent = userObj.fullName;
-      if (dTitle) dTitle.textContent = userObj.fullName;
-      if (dSub) dSub.textContent = userObj.phone;
 
       const slug = encodeURIComponent(userObj.fullName.replace(/\s+/g, ""));
       const refUrl = `https://100xprofit.online/user/register?ref=${slug}`;
