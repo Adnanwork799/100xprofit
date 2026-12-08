@@ -1644,7 +1644,30 @@
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <button class="preset-btn" type="button" onclick="openLogsSection('deposits')">Review Deposits</button>
               <button class="preset-btn" type="button" onclick="openLogsSection('withdrawals')">Review Withdrawals</button>
+              <button class="preset-btn" type="button" onclick="toggleAdminUsersPanel()">Users &amp; Block</button>
               <button class="preset-btn" type="button" onclick="runDuePlanCyclesFromUI()">Run 24h Plan Cycles</button>
+            </div>
+
+            <div id="adminUsersManagementBox" style="display:none;margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.2);">
+              <div style="font-weight:800;font-size:0.9rem;margin-bottom:8px;">Manual Deposit &amp; User Control</div>
+              <div class="field-block">
+                <label class="field-label" for="adminManualUserSelect">Select Registered User</label>
+                <select class="input-box" id="adminManualUserSelect"></select>
+              </div>
+              <div class="field-block">
+                <label class="field-label" for="adminManualDepositAmount">Manual Deposit Amount (PKR)</label>
+                <input class="input-box" id="adminManualDepositAmount" type="number" min="1" placeholder="Enter amount e.g. 200" />
+              </div>
+              <div class="field-block">
+                <label class="field-label" for="adminManualPlanSelect">Optional Fixed Plan Activation</label>
+                <select class="input-box" id="adminManualPlanSelect">
+                  <option value="">Credit Balance Only</option>
+                </select>
+              </div>
+              <button class="grad-btn-wide" type="button" style="margin-bottom:14px;" onclick="adminAddManualDeposit()">Add Manual Deposit</button>
+
+              <div style="font-weight:800;font-size:0.88rem;margin-bottom:8px;">All Registered Users</div>
+              <div id="adminUsersListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
             </div>
           </div>
         </div>
@@ -1862,6 +1885,7 @@
         }
       }
       if (!acc) { showToast("Account not found or password incorrect"); return; }
+      if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
 
       localStorage.setItem(CURRENT_USER_KEY, acc.phone);
       loadUserStateIntoApp(acc);
@@ -2497,10 +2521,188 @@
     function logoutAccount() {
       closeDrawer();
       adminTwoStepUnlocked = false;
+      const box = document.getElementById("adminUsersManagementBox");
+      if (box) box.style.display = "none";
       localStorage.removeItem(CURRENT_USER_KEY);
       setAuthMode("login");
       document.getElementById("authGateOverlay").style.display = "flex";
       showToast("Logged out");
+    }
+
+    function toggleAdminUsersPanel() {
+      if (!adminTwoStepUnlocked || getCurrentUserPhone() !== ADMIN_AUTHORIZED_PHONE) {
+        showToast("Verify 2FA PIN first");
+        return;
+      }
+      const box = document.getElementById("adminUsersManagementBox");
+      if (!box) return;
+      const nextOpen = box.style.display === "none";
+      box.style.display = nextOpen ? "block" : "none";
+      if (nextOpen) {
+        renderAdminUsersAndManualForm();
+      }
+    }
+
+    function renderAdminUsersAndManualForm() {
+      const sel = document.getElementById("adminManualUserSelect");
+      const planSel = document.getElementById("adminManualPlanSelect");
+      const listEl = document.getElementById("adminUsersListContainer");
+      const accounts = getRegisteredAccounts();
+
+      if (planSel && planSel.options.length <= 1) {
+        plansList.forEach(p => {
+          const opt = document.createElement("option");
+          opt.value = String(p.id);
+          opt.textContent = `${p.name} (PKR ${p.investment.toLocaleString()} -> +PKR ${p.daily.toLocaleString()}/day)`;
+          planSel.appendChild(opt);
+        });
+      }
+
+      if (sel) {
+        const prevVal = sel.value;
+        sel.innerHTML = "";
+        accounts.forEach(u => {
+          const opt = document.createElement("option");
+          opt.value = u.phone;
+          opt.textContent = `${u.fullName} (${u.phone})${u.isBlocked ? " [BLOCKED]" : ""}`;
+          sel.appendChild(opt);
+        });
+        if (prevVal && accounts.some(u => u.phone === prevVal)) {
+          sel.value = prevVal;
+        }
+      }
+
+      if (!listEl) return;
+      listEl.innerHTML = "";
+      if (!accounts.length) {
+        listEl.innerHTML = `<div class="label-muted" style="font-size:0.78rem;">No registered users found.</div>`;
+        return;
+      }
+
+      accounts.forEach(u => {
+        const st = u.state || {};
+        const bal = Number(st.balance) || 0;
+        const dep = Number(st.totalDeposit) || 0;
+        const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—";
+        const isBlocked = Boolean(u.isBlocked);
+        const isSelfAdmin = u.phone === ADMIN_AUTHORIZED_PHONE;
+
+        const row = document.createElement("div");
+        row.className = "log-item";
+        row.style.cssText = "flex-direction:column;align-items:stretch;gap:6px;";
+        row.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div style="font-weight:800;">${u.fullName}</div>
+              <div class="label-muted" style="font-size:0.72rem;">Phone: ${u.phone} • Joined: ${joinedDate}</div>
+              <div class="label-muted" style="font-size:0.72rem;">Balance: PKR ${bal.toLocaleString()} • Total Deposit: PKR ${dep.toLocaleString()}</div>
+            </div>
+            <span class="status-pill" style="${isBlocked ? "background:rgba(244,63,94,0.2);color:#fb7185;" : ""}">${isBlocked ? "Blocked" : "Active"}</span>
+          </div>
+          ${!isSelfAdmin ? `
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+              <button class="preset-btn" type="button" style="padding:5px 10px;font-size:0.72rem;" onclick="toggleBlockUserByPhone('${u.phone}')">
+                ${isBlocked ? "Unblock User" : "Block User"}
+              </button>
+            </div>
+          ` : `<div class="label-muted" style="font-size:0.7rem;text-align:right;">Admin Account</div>`}
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function toggleBlockUserByPhone(targetPhone) {
+      if (!adminTwoStepUnlocked || getCurrentUserPhone() !== ADMIN_AUTHORIZED_PHONE) {
+        showToast("Verify 2FA PIN first");
+        return;
+      }
+      if (!targetPhone || targetPhone === ADMIN_AUTHORIZED_PHONE) return;
+      const accounts = getRegisteredAccounts();
+      const idx = accounts.findIndex(u => u.phone === targetPhone);
+      if (idx < 0) {
+        showToast("User not found");
+        return;
+      }
+      accounts[idx].isBlocked = !Boolean(accounts[idx].isBlocked);
+      const nowBlocked = accounts[idx].isBlocked;
+      saveRegisteredAccounts(accounts);
+      renderAdminUsersAndManualForm();
+      showToast(nowBlocked ? `${accounts[idx].fullName} blocked` : `${accounts[idx].fullName} unblocked`);
+    }
+
+    function adminAddManualDeposit() {
+      if (!adminTwoStepUnlocked || getCurrentUserPhone() !== ADMIN_AUTHORIZED_PHONE) {
+        showToast("Verify 2FA PIN first");
+        return;
+      }
+      const targetPhone = document.getElementById("adminManualUserSelect")?.value || "";
+      const amt = Number(document.getElementById("adminManualDepositAmount")?.value || 0);
+      const selectedPlanId = document.getElementById("adminManualPlanSelect")?.value || "";
+
+      if (!targetPhone) { showToast("Select a user"); return; }
+      if (!amt || amt <= 0) { showToast("Enter valid deposit amount"); return; }
+
+      const accounts = getRegisteredAccounts();
+      const idx = accounts.findIndex(u => u.phone === targetPhone);
+      if (idx < 0) { showToast("User not found"); return; }
+
+      const userObj = accounts[idx];
+      const uState = userObj.state || {
+        balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
+        activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: []
+      };
+
+      const matchedPlan = selectedPlanId ? plansList.find(p => String(p.id) === String(selectedPlanId)) : null;
+      const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      uState.totalDeposit = (Number(uState.totalDeposit) || 0) + amt;
+      if (matchedPlan) {
+        const now = Date.now();
+        uState.activePlans = Array.isArray(uState.activePlans) ? uState.activePlans : [];
+        uState.activePlans.unshift({
+          id: "act_" + now + "_" + Math.floor(Math.random() * 1000),
+          planId: matchedPlan.id,
+          planName: matchedPlan.name,
+          investment: matchedPlan.investment,
+          dailyProfit: matchedPlan.daily,
+          totalReturn: matchedPlan.total,
+          days: matchedPlan.days,
+          daysCompleted: 0,
+          activatedAt: now,
+          lastPayoutAt: now,
+          status: "Active"
+        });
+      } else {
+        uState.balance = (Number(uState.balance) || 0) + amt;
+      }
+
+      const logEntry = {
+        title: matchedPlan
+          ? `Manual Deposit (${matchedPlan.name}) by Admin`
+          : `Manual Deposit by Admin`,
+        amount: amt,
+        status: "Approved by Admin",
+        time: timeStr
+      };
+      uState.deposits = Array.isArray(uState.deposits) ? uState.deposits : [];
+      uState.transactions = Array.isArray(uState.transactions) ? uState.transactions : [];
+      uState.deposits.unshift(logEntry);
+      uState.transactions.unshift(logEntry);
+      userObj.state = uState;
+
+      accounts[idx] = userObj;
+      saveRegisteredAccounts(accounts);
+
+      if (targetPhone === getCurrentUserPhone()) {
+        loadUserStateIntoApp(userObj);
+      }
+
+      document.getElementById("adminManualDepositAmount").value = "";
+      if (document.getElementById("adminManualPlanSelect")) {
+        document.getElementById("adminManualPlanSelect").value = "";
+      }
+      renderAdminUsersAndManualForm();
+      showToast(`Manual deposit PKR ${amt.toLocaleString()} added for ${userObj.fullName}`);
     }
 
     function openDrawer() {
