@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Step 4 - Root Cause Fix (v12)</title>
+  <title>Step 4 - Root Cause Fix (v13)</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -129,9 +129,9 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Step 4: Signup &amp; Login (v12)</h1>
+      <h1>Step 4: Signup &amp; Login (v13)</h1>
       <p class="muted">Root-cause fix: self-contained sync + async execution without external or global dependencies.</p>
-      <div id="statusBar" class="status">Status: Ready (v12 loaded)</div>
+      <div id="statusBar" class="status">Status: Ready (v13 loaded)</div>
 
       <div id="authSection" class="grid-2">
         <!-- LOGIN PANEL -->
@@ -197,7 +197,7 @@
 
     <div class="card">
       <h2>Step 4 Output</h2>
-      <pre id="debugBox">Ready (v12)...</pre>
+      <pre id="debugBox">Ready (v13)...</pre>
     </div>
   </div>
 
@@ -244,8 +244,8 @@
           }, null, 2);
       }
 
-      pushLog('INIT_V12', { href: window.location.href });
-      setOutput('Loaded v12:', { status: 'Ready', busy: false });
+      pushLog('INIT_V13', { href: window.location.href });
+      setOutput('Loaded v13:', { status: 'Ready', busy: false });
 
       window.onerror = function (message, source, lineno, colno, error) {
         busy = false;
@@ -357,60 +357,42 @@
 
         pushLog('API_REQ', { method: method, path: path });
 
-        if (typeof fetch === 'function') {
-          var settled = false;
-          var timer = setTimeout(function () {
-            if (!settled) {
-              settled = true;
-              xhrRequest(url, method, headers, bodyStr, function (err, res) {
-                pushLog('API_RES_TIMEOUT_XHR', { method: method, status: res && res.status });
-                cb(err, res);
-              });
-            }
-          }, 12000);
-
-          fetch(url, {
-            method: method,
-            headers: headers,
-            body: bodyStr !== null ? bodyStr : undefined
-          }).then(function (res) {
-            return res.text().then(function (rawText) {
-              var parsed = null;
-              try {
-                parsed = rawText ? JSON.parse(rawText) : null;
-              } catch (_) {
-                parsed = rawText;
-              }
-              return {
-                ok: res.ok,
-                status: res.status,
-                data: parsed,
-                transport: 'fetch'
-              };
-            });
-          }).then(function (out) {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              pushLog('API_RES', { method: method, status: out.status, ok: out.ok, transport: 'fetch' });
-              cb(null, out);
-            }
-          }).catch(function () {
-            if (!settled) {
-              settled = true;
-              clearTimeout(timer);
-              xhrRequest(url, method, headers, bodyStr, function (err, res) {
-                pushLog('API_RES_XHR', { method: method, status: res && res.status, ok: res && res.ok });
-                cb(err, res);
-              });
-            }
-          });
-          return;
-        }
-
         xhrRequest(url, method, headers, bodyStr, function (err, res) {
-          pushLog('API_RES_XHR', { method: method, status: res && res.status, ok: res && res.ok });
-          cb(err, res);
+          if (!err && res) {
+            pushLog('API_RES_XHR', { method: method, status: res.status, ok: res.ok });
+            cb(null, res);
+            return;
+          }
+          if (typeof fetch === 'function') {
+            fetch(url, {
+              method: method,
+              headers: headers,
+              body: bodyStr !== null ? bodyStr : undefined
+            }).then(function (fRes) {
+              return fRes.text().then(function (rawText) {
+                var parsed = null;
+                try {
+                  parsed = rawText ? JSON.parse(rawText) : null;
+                } catch (_) {
+                  parsed = rawText;
+                }
+                return {
+                  ok: fRes.ok,
+                  status: fRes.status,
+                  data: parsed,
+                  transport: 'fetch'
+                };
+              });
+            }).then(function (out) {
+              pushLog('API_RES_FETCH', { method: method, status: out.status, ok: out.ok });
+              cb(null, out);
+            }).catch(function (fErr) {
+              pushLog('API_BOTH_ERR', { err: fErr && fErr.message ? fErr.message : String(fErr) });
+              cb(fErr || err, null);
+            });
+            return;
+          }
+          cb(err, null);
         });
       }
 
@@ -695,7 +677,7 @@
             setStatus('Session restore ho gaya!', 'ok');
             setOutput('Restored Account:', res.data[0]);
           } else {
-            setStatus('Ready (v12 loaded)');
+            setStatus('Ready (v13 loaded)');
           }
         });
       }
