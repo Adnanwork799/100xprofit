@@ -155,8 +155,8 @@
       top: 0;
       left: 0;
       bottom: 0;
-      width: 295px;
-      max-width: 84vw;
+      width: 280px;
+      max-width: 82vw;
       background: var(--card-light);
       border-right: 1px solid var(--border-light);
       z-index: 75;
@@ -164,8 +164,8 @@
       transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       flex-direction: column;
-      padding: 16px 14px 28px;
-      gap: 10px;
+      padding: 18px 16px 28px;
+      gap: 4px;
       overflow-y: auto;
     }
 
@@ -182,7 +182,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-bottom: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 6px;
       border-bottom: 1px solid var(--border-light);
     }
 
@@ -192,11 +193,11 @@
 
     .drawer-section-label {
       font-size: 0.68rem;
-      font-weight: 800;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.8px;
       color: var(--muted-light);
-      padding: 6px 8px 2px;
+      padding: 12px 6px 4px;
     }
 
     body.dark-mode .drawer-section-label {
@@ -209,48 +210,36 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid transparent;
+      padding: 9px 8px;
+      border-radius: 6px;
+      border: none;
       background: transparent;
       color: inherit;
-      font-size: 0.86rem;
-      font-weight: 600;
+      font-size: 0.88rem;
+      font-weight: 500;
       cursor: pointer;
       text-align: left;
+      transition: background 0.16s ease, color 0.16s ease;
     }
 
     .drawer-item:hover {
+      background: rgba(148, 163, 184, 0.1);
+      color: #38bdf8;
+    }
+
+    body.dark-mode .drawer-item {
+      background: transparent;
+      border: none;
+    }
+
+    body.dark-mode .drawer-item:hover {
       background: rgba(148, 163, 184, 0.08);
+      color: #38bdf8;
     }
 
     .drawer-item-left {
       display: flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    .drawer-item-ico {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: inherit;
-      opacity: 0.7;
-      flex-shrink: 0;
-    }
-
-    .drawer-item-chevron {
-      opacity: 0.45;
-      flex-shrink: 0;
-    }
-
-    body.dark-mode .drawer-item {
-      background: rgba(19, 31, 64, 0.35);
-      border-color: var(--border-dark);
-    }
-
-    .drawer-item:hover {
-      background: rgba(148, 163, 184, 0.12);
     }
 
     .content {
@@ -314,11 +303,19 @@
       font-size: 1.05rem;
       display: grid;
       place-items: center;
-      overflow: hidden;
       position: relative;
       cursor: pointer;
       border: 2px solid rgba(79, 70, 229, 0.35);
       box-shadow: 0 6px 16px rgba(79, 70, 229, 0.22);
+    }
+
+    .user-circle-clip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
     }
 
     .user-circle img {
@@ -332,16 +329,17 @@
       position: absolute;
       right: -2px;
       bottom: -2px;
-      width: 17px;
-      height: 17px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       background: linear-gradient(135deg, #06b6d4, #10b981);
       color: #fff;
-      font-size: 0.65rem;
+      font-size: 0.72rem;
       font-weight: 900;
       display: grid;
       place-items: center;
       border: 2px solid var(--card-light);
+      z-index: 2;
     }
 
     body.dark-mode .avatar-upload-badge {
@@ -1071,7 +1069,7 @@
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
   <aside class="drawer-panel" id="drawerPanel" aria-label="Menu">
     <div class="drawer-head">
-      <div style="font-weight:800;font-size:0.94rem;">Menu</div>
+      <div style="font-weight:700;font-size:0.95rem;letter-spacing:0.2px;">Menu</div>
       <button class="top-btn" type="button" onclick="closeDrawer()" aria-label="Close Menu">
         <svg class="ico ico-sm"><use href="#i-close"/></svg>
       </button>
@@ -1079,60 +1077,48 @@
 
     <div class="drawer-section-label">Navigation</div>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('home')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-home"/></svg></span><span>Home</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Home</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('challenge')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-award"/></svg></span><span>Plans</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Plans</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('deposit')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-arrow-down"/></svg></span><span>Deposit</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Deposit</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('withdraw')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-arrow-up"/></svg></span><span>Withdraw</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Withdraw</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('team')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-users"/></svg></span><span>Team</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Team</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="navigateFromDrawer('profile')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-user"/></svg></span><span>Profile &amp; Password</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Profile &amp; Password</span></span>
     </button>
 
     <div class="drawer-section-label">Records &amp; Support</div>
     <button class="drawer-item" type="button" onclick="openLogsSection('deposits')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-doc"/></svg></span><span>Deposit History</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Deposit History</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="openLogsSection('withdrawals')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-wallet"/></svg></span><span>Withdraw History</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Withdraw History</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="openLogsSection('transactions')">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-swap"/></svg></span><span>Transactions</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Transactions</span></span>
     </button>
     <button class="drawer-item" type="button" onclick="openWhatsAppSupport()">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-support"/></svg></span><span>Support</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Support</span></span>
     </button>
 
     <div id="drawerAdminSection" style="display:none;">
       <div class="drawer-section-label">Administration</div>
       <button class="drawer-item" type="button" onclick="openAdminFromDrawer()">
-        <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-shield"/></svg></span><span>Admin</span></span>
-        <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+        <span class="drawer-item-left"><span>Admin</span></span>
       </button>
     </div>
 
     <div class="drawer-section-label">Account</div>
     <button class="drawer-item" type="button" onclick="logoutAccount()">
-      <span class="drawer-item-left"><span class="drawer-item-ico"><svg style="width:14px;height:14px;" class="ico"><use href="#i-logout"/></svg></span><span>Logout</span></span>
-      <svg style="width:14px;height:14px;" class="ico drawer-item-chevron"><use href="#i-chevron"/></svg>
+      <span class="drawer-item-left"><span>Logout</span></span>
     </button>
   </aside>
 
@@ -1197,15 +1183,15 @@
   </div>
 
   <div id="adminRequestAlertModal" style="display:none;position:fixed;inset:0;z-index:110;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
-    <div style="width:100%;max-width:400px;background:#0e1730;border:1.5px solid rgba(56,189,248,0.45);border-radius:22px;padding:18px;color:#f8fafc;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
+    <div style="width:100%;max-width:410px;background:#0e1730;border:1.5px solid rgba(56,189,248,0.45);border-radius:22px;padding:18px;color:#f8fafc;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:8px;">
-          <span id="adminAlertBadge" style="font-size:0.72rem;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,0.2);color:#34d399;text-transform:uppercase;">Admin Alert</span>
-          <span style="font-weight:900;font-size:0.98rem;" id="adminAlertTitle">New Request</span>
+          <span id="adminAlertBadge" style="font-size:0.72rem;font-weight:900;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.18);color:#38bdf8;text-transform:uppercase;">Pending Queue</span>
+          <span style="font-weight:900;font-size:0.98rem;" id="adminAlertTitle">Pending Requests</span>
         </div>
         <button type="button" onclick="closeAdminRequestAlert()" style="background:rgba(148,163,184,0.14);border:none;color:#f8fafc;width:30px;height:30px;border-radius:10px;cursor:pointer;font-weight:800;">✕</button>
       </div>
-      <div id="adminAlertBody" style="font-size:0.84rem;line-height:1.55;color:#cbd5e1;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.16);border-radius:14px;padding:12px;margin-bottom:14px;"></div>
+      <div id="adminAlertBody" style="font-size:0.84rem;line-height:1.55;color:#cbd5e1;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.16);border-radius:14px;padding:12px;margin-bottom:14px;max-height:260px;overflow-y:auto;"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button type="button" onclick="closeAdminRequestAlert()" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.25);background:rgba(30,41,59,0.8);color:#e2e8f0;font-weight:800;font-size:0.82rem;cursor:pointer;">Dismiss</button>
         <button type="button" id="adminAlertGoBtn" onclick="openAdminFromRequestAlert()" style="padding:10px 12px;border-radius:12px;border:none;background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;">Open Admin</button>
@@ -1233,8 +1219,8 @@
           <div class="greeting-left">
             <input type="file" id="avatarPhotoInput" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event)" />
             <div class="user-circle" id="greetingAvatar" onclick="triggerAvatarUpload()" title="Tap to set profile photo">
-              <span id="greetingAvatarLetter">M</span>
-              <span class="avatar-upload-badge">+</span>
+              <div class="user-circle-clip" id="greetingAvatarClip"><span id="greetingAvatarLetter">M</span></div>
+              <span class="avatar-upload-badge" title="Upload profile photo">+</span>
             </div>
             <div>
               <div class="greeting-title" id="greetingTitle" style="line-height:1.25;">
@@ -1557,8 +1543,8 @@
       <section class="screen" id="screen-profile">
         <div class="card" style="text-align:center;">
           <div class="user-circle" id="profileOverviewAvatar" style="width:64px;height:64px;margin:0 auto 10px;" onclick="triggerAvatarUpload()" title="Tap to set profile photo">
-            <span id="profileOverviewLetter">M</span>
-            <span class="avatar-upload-badge">+</span>
+            <div class="user-circle-clip" id="profileOverviewAvatarClip"><span id="profileOverviewLetter">M</span></div>
+            <span class="avatar-upload-badge" title="Upload profile photo">+</span>
           </div>
           <div style="font-weight:800;font-size:1.08rem;" id="profileDisplayName">Member Profile</div>
           <div class="metric-list" style="text-align:left;margin-top:14px;">
@@ -1683,7 +1669,7 @@
       </button>
     </nav>
 
-        <div id="requestSubmittedModal" style="display:none;position:fixed;inset:0;z-index:115;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+    <div id="requestSubmittedModal" style="display:none;position:fixed;inset:0;z-index:115;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
       <div style="width:100%;max-width:360px;background:#0e1730;border:1.5px solid rgba(16,185,129,0.5);border-radius:22px;padding:20px;color:#f8fafc;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
         <div style="font-weight:900;font-size:1.05rem;color:#34d399;margin-bottom:8px;">Your request submitted</div>
         <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:16px;">Moved to History and sent to Admin Panel.</div>
@@ -1790,9 +1776,9 @@
           const remoteTs = Date.parse(row.updated_at || remoteState.updatedAt || 0) || 0;
           const localTs = Date.parse(existingState.updatedAt || (existing && existing.updatedAt) || 0) || 0;
 
-          // Keep local state if local is strictly newer (e.g., admin just rejected a withdrawal or credited referral)
           const useLocalState = existing && localTs > remoteTs + 1500;
           const chosenState = useLocalState ? existingState : remoteState;
+          const ownPhoto = (row.profile_photo || chosenState.profilePhoto || (existing && existing.profilePhoto) || "");
 
           const mergedObj = {
             fullName: useLocalState ? (existing.fullName || row.full_name || "Member") : (row.full_name || (existing && existing.fullName) || "Member"),
@@ -1800,7 +1786,7 @@
             password: row.password || (existing && existing.password) || "",
             referralCode: row.referral_code || (existing && existing.referralCode) || "",
             referredByCode: row.referred_by_code || (existing && existing.referredByCode) || null,
-            profilePhoto: row.profile_photo || chosenState.profilePhoto || (existing && existing.profilePhoto) || "",
+            profilePhoto: ownPhoto,
             createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
             isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
             state: {
@@ -1814,7 +1800,7 @@
               withdrawals: Array.isArray(chosenState.withdrawals) ? chosenState.withdrawals : [],
               transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
               challengeLogs: Array.isArray(chosenState.challengeLogs) ? chosenState.challengeLogs : [],
-              profilePhoto: row.profile_photo || chosenState.profilePhoto || "",
+              profilePhoto: ownPhoto,
               isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
               updatedAt: chosenState.updatedAt || row.updated_at || new Date().toISOString()
             }
@@ -1842,13 +1828,13 @@
           document.getElementById("balanceDisplay").innerHTML = `<span class="curr">PKR</span>${isMasked ? "••••••" : appState.balance.toFixed(2)}`;
           document.getElementById("totalDepositDisplay").textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
           document.getElementById("totalWithdrawDisplay").textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
+          renderGreetingAvatar(curAcc.fullName);
           renderActivePlansSection();
         }
 
         if (isAdminAccountLoggedIn() && document.getElementById("screen-admin")?.classList.contains("active")) {
           renderAdminWorkspace();
         }
-        scanNewPendingAdminRequests();
       } catch (err) {
         console.warn("Supabase sync list note:", err);
       }
@@ -1971,14 +1957,20 @@
 
     function getCurrentUser() {
       const phone = getCurrentUserPhone();
+      if (!phone) return null;
       return getRegisteredAccounts().find(u => u.phone === phone) || null;
     }
 
     function getCurrentUserAvatar(userObj) {
-      const u = userObj || getCurrentUser();
-      if (!u) return "";
-      if (u.profilePhoto) return u.profilePhoto;
-      if (u.state && u.state.profilePhoto) return u.state.profilePhoto;
+      if (!userObj || !userObj.phone) return "";
+      const accounts = getRegisteredAccounts();
+      const freshAcc = accounts.find(u => u.phone === userObj.phone) || userObj;
+      if (typeof freshAcc.profilePhoto === "string" && freshAcc.profilePhoto.trim()) {
+        return freshAcc.profilePhoto.trim();
+      }
+      if (freshAcc.state && typeof freshAcc.state.profilePhoto === "string" && freshAcc.state.profilePhoto.trim()) {
+        return freshAcc.state.profilePhoto.trim();
+      }
       return "";
     }
 
@@ -2305,27 +2297,93 @@
     let adminMemberSearch = "";
     let selectedAdminUserPhone = "";
     let pendingAdminAlertTargetTab = "deposits";
-    const seenAdminAlertIds = new Set();
 
-    function triggerAdminRequestPopup(kind, userName, userPhone, amount, detailsText, targetTab) {
+    function collectPendingAdminRequests() {
+      const accounts = getRegisteredAccounts();
+      const pendingDeposits = [];
+      const pendingWithdrawals = [];
+
+      accounts.forEach(u => {
+        if (!u) return;
+        const st = u.state || {};
+        const deps = Array.isArray(st.deposits) ? st.deposits : [];
+        deps.forEach(d => {
+          if (d && String(d.status || "").toLowerCase().includes("pending")) {
+            pendingDeposits.push({
+              kind: "Deposit",
+              userName: u.fullName || d.userName || "Member",
+              userPhone: u.phone || d.userPhone || "—",
+              amount: Number(d.amount) || 0,
+              title: d.title || "Deposit Request",
+              time: d.time || "—"
+            });
+          }
+        });
+
+        const wds = Array.isArray(st.withdrawals) ? st.withdrawals : [];
+        wds.forEach(w => {
+          if (w && String(w.status || "").toLowerCase().includes("pending")) {
+            pendingWithdrawals.push({
+              kind: "Withdraw",
+              userName: u.fullName || "Member",
+              userPhone: u.phone || "—",
+              amount: Number(w.amount) || 0,
+              title: w.title || "Withdraw Request",
+              time: w.time || "—"
+            });
+          }
+        });
+      });
+
+      return { pendingDeposits, pendingWithdrawals };
+    }
+
+    function showPendingAdminPopupOnOpen() {
       if (!isAdminAccountLoggedIn()) return;
-      pendingAdminAlertTargetTab = targetTab || (kind === "Withdraw" ? "withdrawals" : "deposits");
+      const { pendingDeposits, pendingWithdrawals } = collectPendingAdminRequests();
+      const totalPending = pendingDeposits.length + pendingWithdrawals.length;
+      if (!totalPending) return;
+
+      pendingAdminAlertTargetTab = pendingDeposits.length > 0 ? "deposits" : "withdrawals";
       const modal = document.getElementById("adminRequestAlertModal");
       const badge = document.getElementById("adminAlertBadge");
       const title = document.getElementById("adminAlertTitle");
       const body = document.getElementById("adminAlertBody");
+      const goBtn = document.getElementById("adminAlertGoBtn");
       if (!modal || !badge || !title || !body) return;
 
-      const isWd = kind === "Withdraw";
-      badge.textContent = isWd ? "Withdraw Alert" : "Deposit Alert";
-      badge.style.background = isWd ? "rgba(244,63,94,0.2)" : "rgba(16,185,129,0.2)";
-      badge.style.color = isWd ? "#fb7185" : "#34d399";
-      title.textContent = `New ${kind} Request!`;
+      badge.textContent = `${pendingDeposits.length} Deposit • ${pendingWithdrawals.length} Withdraw`;
+      badge.style.background = "rgba(56,189,248,0.18)";
+      badge.style.color = "#38bdf8";
+      title.textContent = `${totalPending} Pending Request${totalPending > 1 ? "s" : ""}`;
+
+      const allItems = [
+        ...pendingDeposits.map(x => ({ ...x, color: "#34d399" })),
+        ...pendingWithdrawals.map(x => ({ ...x, color: "#fb7185" }))
+      ];
+
       body.innerHTML = `
-        <div><strong>Member:</strong> ${userName || "Member"} (${userPhone || "—"})</div>
-        <div><strong>Amount:</strong> PKR ${Number(amount || 0).toLocaleString()}</div>
-        <div><strong>Details:</strong> ${detailsText || "—"}</div>
+        <div style="margin-bottom:8px;font-size:0.78rem;color:#94a3b8;">
+          Deposits pending: <strong style="color:#34d399;">${pendingDeposits.length}</strong> &nbsp;|&nbsp;
+          Withdrawals pending: <strong style="color:#fb7185;">${pendingWithdrawals.length}</strong>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${allItems.map((item, i) => `
+            <div style="padding:8px 10px;border-radius:10px;background:rgba(30,41,59,0.65);border:1px solid rgba(148,163,184,0.14);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-weight:800;color:${item.color};">${i + 1}. ${item.kind}</span>
+                <strong style="color:#f8fafc;">PKR ${Number(item.amount).toLocaleString()}</strong>
+              </div>
+              <div style="font-size:0.76rem;color:#cbd5e1;margin-top:2px;">${item.userName} (${item.userPhone})</div>
+              <div style="font-size:0.72rem;color:#94a3b8;">${item.title} • ${item.time}</div>
+            </div>
+          `).join("")}
+        </div>
       `;
+
+      if (goBtn) {
+        goBtn.textContent = pendingDeposits.length > 0 ? "View Deposits" : "View Withdrawals";
+      }
       modal.style.display = "flex";
     }
 
@@ -2341,25 +2399,22 @@
       setAdminSectionTab(pendingAdminAlertTargetTab);
     }
 
-    function scanNewPendingAdminRequests() {
-      // Disabled automatic popup on login/open/polling so main screen stays clean
-      return;
-    }
-
     function isAdminAccountLoggedIn() {
       const cur = getCurrentUser();
       return Boolean(cur && cur.phone === ADMIN_AUTHORIZED_PHONE);
     }
 
-    function openAdminFromDrawer() {
+    async function openAdminFromDrawer() {
       closeDrawer();
       if (!isAdminAccountLoggedIn()) {
         showToast("Admin option is only for 03429668219");
         return;
       }
+      await syncAllAccountsFromSupabase();
       adminTwoStepUnlocked = true;
       switchTab("admin");
       setAdminSectionTab("overview");
+      showPendingAdminPopupOnOpen();
     }
 
     function refreshAdminVisibility(userObj) {
@@ -3288,12 +3343,6 @@
         appState.withdrawals.unshift(entry);
         appState.transactions.unshift(entry);
         syncAllUIAndPersist();
-        const curU = getCurrentUser();
-        if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
-          const reqId = `wd_${curU.phone}_0_${entry.time}_${entry.amount}`;
-          seenAdminAlertIds.add(reqId);
-          triggerAdminRequestPopup("Withdraw", curU.fullName, curU.phone, entry.amount, entry.title, "withdrawals");
-        }
         document.getElementById("withdrawAmount").value = "";
         document.getElementById("walletNumber").value = "";
         document.getElementById("walletHolder").value = "";
@@ -3306,15 +3355,6 @@
     function closeRequestSubmittedPopup() {
       const subModal = document.getElementById("requestSubmittedModal");
       if (subModal) subModal.style.display = "none";
-      const curU = getCurrentUser();
-      if (curU && curU.phone === ADMIN_AUTHORIZED_PHONE) {
-        const latestDep = (appState.deposits && appState.deposits[0]) || null;
-        if (latestDep) {
-          const reqId = `dep_${curU.phone}_${latestDep.trxId || 0}_${latestDep.amount || ""}`;
-          seenAdminAlertIds.add(reqId);
-          triggerAdminRequestPopup("Deposit", curU.fullName, curU.phone, latestDep.amount, latestDep.title, "deposits");
-        }
-      }
     }
 
     function openLogsSection(section) {
@@ -3414,6 +3454,7 @@
       closeDrawer();
       adminTwoStepUnlocked = false;
       localStorage.removeItem(CURRENT_USER_KEY);
+      renderGreetingAvatar("M");
       setAuthMode("login");
       document.getElementById("authGateOverlay").style.display = "flex";
       showToast("Logged out");
@@ -3622,46 +3663,55 @@
       const savedImg = curUser ? getCurrentUserAvatar(curUser) : "";
       const baseName = (curUser && curUser.fullName) ? curUser.fullName : (letter || "M");
       const ch = String(baseName).trim().charAt(0).toUpperCase() || "M";
-      const avEl = document.getElementById("greetingAvatar");
       const topAv = document.getElementById("topBrandAvatar");
-      const profAv = document.getElementById("profileOverviewAvatar");
+      const greetClip = document.getElementById("greetingAvatarClip");
+      const profClip = document.getElementById("profileOverviewAvatarClip");
+
       if (topAv) topAv.textContent = ch;
-      if (avEl) {
-        avEl.innerHTML = savedImg
-          ? `<img src="${savedImg}" alt="Profile Photo" /><span class="avatar-upload-badge">+</span>`
-          : `<span id="greetingAvatarLetter">${ch}</span><span class="avatar-upload-badge">+</span>`;
+      if (greetClip) {
+        greetClip.innerHTML = savedImg
+          ? `<img src="${savedImg}" alt="Profile Photo" />`
+          : `<span id="greetingAvatarLetter">${ch}</span>`;
       }
-      if (profAv) {
-        profAv.innerHTML = savedImg
-          ? `<img src="${savedImg}" alt="Profile Photo" /><span class="avatar-upload-badge">+</span>`
-          : `<span id="profileOverviewLetter">${ch}</span><span class="avatar-upload-badge">+</span>`;
+      if (profClip) {
+        profClip.innerHTML = savedImg
+          ? `<img src="${savedImg}" alt="Profile Photo" />`
+          : `<span id="profileOverviewLetter">${ch}</span>`;
       }
     }
 
     function triggerAvatarUpload() {
       if (!getCurrentUser()) { showToast("Please login first"); return; }
-      document.getElementById("avatarPhotoInput")?.click();
+      const inp = document.getElementById("avatarPhotoInput");
+      if (inp) {
+        inp.value = "";
+        inp.click();
+      }
     }
 
     function handleAvatarUpload(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
       const curUser = getCurrentUser();
-      if (!curUser) { showToast("Please login first"); return; }
+      if (!curUser || !curUser.phone) { showToast("Please login first"); return; }
+      const targetPhone = curUser.phone;
       const reader = new FileReader();
       reader.onload = function(e) {
         if (typeof e.target?.result === "string") {
+          const dataUrl = e.target.result;
           const accounts = getRegisteredAccounts();
-          const idx = accounts.findIndex(u => u.phone === curUser.phone);
+          const idx = accounts.findIndex(u => u.phone === targetPhone);
           if (idx >= 0) {
-            accounts[idx].profilePhoto = e.target.result;
+            accounts[idx].profilePhoto = dataUrl;
             accounts[idx].state = accounts[idx].state || {};
-            accounts[idx].state.profilePhoto = e.target.result;
+            accounts[idx].state.profilePhoto = dataUrl;
             saveRegisteredAccounts(accounts);
-            loadUserStateIntoApp(accounts[idx]);
+            if (getCurrentUserPhone() === targetPhone) {
+              loadUserStateIntoApp(accounts[idx]);
+            }
           }
           renderGreetingAvatar(curUser.fullName);
-          showToast("Profile photo updated for your account");
+          showToast("Profile photo saved to your account");
         }
       };
       reader.readAsDataURL(file);
@@ -3735,7 +3785,6 @@
     setInterval(() => {
       processPlanCycles();
       renderActivePlansSection();
-      scanNewPendingAdminRequests();
     }, 1000);
     setInterval(() => {
       syncAllAccountsFromSupabase();
