@@ -1170,10 +1170,6 @@
           <input class="input-box" id="loginPassword" type="password" placeholder="Enter password" autocomplete="off" />
         </div>
         <button class="grad-btn-wide" type="button" onclick="handleLoginSubmit()">Login to Account</button>
-        <div style="text-align:center;margin-top:10px;font-size:0.78rem;color:#94a3b8;">
-          Forgot password?
-          <button type="button" onclick="handleResetPasswordByPhone()" style="background:none;border:none;color:#38bdf8;font-weight:800;cursor:pointer;text-decoration:underline;">Reset Password</button>
-        </div>
         <div style="text-align:center;margin-top:10px;font-size:0.82rem;color:#94a3b8;">
           New here? Begin your journey —
           <button type="button" onclick="setAuthMode('signup')" style="background:none;border:none;color:#38bdf8;font-weight:800;cursor:pointer;text-decoration:underline;">Sign Up</button>
@@ -1182,16 +1178,16 @@
     </div>
   </div>
 
-    <!-- 4-Digit Admin Secret PIN Modal -->
+  <!-- 2-Step Admin 4-Digit PIN Modal (Create PIN / Enter Secret PIN) -->
   <div id="adminPinModal" style="display:none;position:fixed;inset:0;z-index:112;background:rgba(2,6,23,0.78);backdrop-filter:blur(7px);align-items:center;justify-content:center;padding:16px;">
     <div style="width:100%;max-width:390px;background:#0e1730;border:1.5px solid rgba(56,189,248,0.45);border-radius:22px;padding:18px;color:#f8fafc;box-shadow:0 24px 50px rgba(0,0,0,0.7);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-        <div style="font-weight:900;font-size:1rem;" id="adminPinModalTitle">Create 4-Digit Admin PIN</div>
+        <div style="font-weight:900;font-size:1rem;" id="adminPinModalTitle">Admin 2-Step Verification</div>
         <button type="button" onclick="closeAdminPinModal()" style="background:rgba(148,163,184,0.14);border:none;color:#f8fafc;width:30px;height:30px;border-radius:10px;cursor:pointer;font-weight:800;">✕</button>
       </div>
-      <div id="adminPinModalDesc" style="font-size:0.8rem;color:#94a3b8;margin-bottom:12px;">Create your 4-digit secret PIN to lock Admin Panel.</div>
+      <div id="adminPinModalDesc" style="font-size:0.8rem;color:#94a3b8;margin-bottom:12px;">Enter your 4-digit secret Admin PIN.</div>
       <div class="field-block">
-        <label class="field-label" for="adminPinInput">4-Digit Secret PIN *</label>
+        <label class="field-label" for="adminPinInput">4-Digit PIN *</label>
         <input class="input-box" id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
       </div>
       <div id="adminPinConfirmBlock" class="field-block" style="display:none;">
@@ -1200,12 +1196,12 @@
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">
         <button type="button" onclick="closeAdminPinModal()" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.25);background:rgba(30,41,59,0.8);color:#e2e8f0;font-weight:800;font-size:0.82rem;cursor:pointer;">Cancel</button>
-        <button type="button" id="adminPinSubmitBtn" onclick="submitAdminPinModal()" style="padding:10px 12px;border-radius:12px;border:none;background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;">Save PIN</button>
+        <button type="button" id="adminPinSubmitBtn" onclick="submitAdminPinModal()" style="padding:10px 12px;border-radius:12px;border:none;background:linear-gradient(135deg,#3b82f6,#06b6d4);color:#fff;font-weight:800;font-size:0.82rem;cursor:pointer;">Continue</button>
       </div>
     </div>
   </div>
 
-<div id="adminRequestAlertModal" style="display:none;position:fixed;inset:0;z-index:110;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
+  <div id="adminRequestAlertModal" style="display:none;position:fixed;inset:0;z-index:110;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
     <div style="width:100%;max-width:410px;background:#0e1730;border:1.5px solid rgba(56,189,248,0.45);border-radius:22px;padding:18px;color:#f8fafc;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
         <div style="display:flex;align-items:center;gap:8px;">
@@ -1601,15 +1597,15 @@
           <div style="font-weight:800;font-size:1rem;margin-bottom:12px;">Change Password</div>
           <div class="field-block">
             <label class="field-label" for="currentPasswordInput">Current Password *</label>
-            <input class="input-box" id="currentPasswordInput" type="password" placeholder="Enter current password" autocomplete="current-password" />
+            <input class="input-box" id="currentPasswordInput" type="password" placeholder="Enter current password" autocomplete="off" />
           </div>
           <div class="field-block">
             <label class="field-label" for="newPasswordInput">New Password *</label>
-            <input class="input-box" id="newPasswordInput" type="password" placeholder="Enter new password" autocomplete="new-password" />
+            <input class="input-box" id="newPasswordInput" type="password" placeholder="Enter new password" autocomplete="off" />
           </div>
           <div class="field-block">
             <label class="field-label" for="confirmNewPasswordInput">Confirm New Password *</label>
-            <input class="input-box" id="confirmNewPasswordInput" type="password" placeholder="Confirm new password" autocomplete="new-password" />
+            <input class="input-box" id="confirmNewPasswordInput" type="password" placeholder="Confirm new password" autocomplete="off" />
           </div>
           <button class="grad-btn-wide" type="button" onclick="changeAccountPassword()">
             <svg class="ico ico-sm"><use href="#i-save"/></svg><span>Update Password</span>
@@ -1617,11 +1613,11 @@
         </div>
 
         <div class="card" id="adminPersonalPinCard" style="display:none;">
-          <div style="font-weight:800;font-size:1rem;margin-bottom:6px;">Admin Panel PIN</div>
+          <div style="font-weight:800;font-size:1rem;margin-bottom:6px;">Admin Panel Security (4-Digit PIN)</div>
           <div class="label-muted" style="font-size:0.78rem;margin-bottom:12px;">
-            If you forget your 4-digit secret Admin PIN, reset Admin Panel here and create a new 4-digit PIN when opening Admin.
+            Reset your 4-digit secret Admin PIN here. Next time you open Admin, you can create a new 4-digit PIN.
           </div>
-          <button class="grad-btn-wide" type="button" onclick="resetAdminPanelFromPersonalAccount()">
+          <button class="grad-btn-wide" type="button" onclick="resetAdminPanelPinFromPersonalAccount()">
             Reset Admin Panel
           </button>
         </div>
@@ -1636,9 +1632,12 @@
           <div class="label-muted" style="font-size:0.84rem;margin-top:6px;">
             Review members, approve deposits &amp; withdrawals, add manual deposits, and manage accounts.
           </div>
-          <div style="margin-top:12px;">
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" onclick="refreshAdminWorkspace()" style="background:#3b82f6;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:0.84rem;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(59,130,246,0.28);">
               Refresh
+            </button>
+            <button type="button" onclick="openAdminPinSetupOrVerify('change')" style="background:rgba(15,23,42,0.75);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:9px 14px;font-size:0.8rem;font-weight:800;cursor:pointer;">
+              Change PIN
             </button>
           </div>
         </div>
@@ -1860,8 +1859,8 @@
 
           const useLocalState = existing && localTs > remoteTs + 1500;
           const chosenState = useLocalState ? existingState : remoteState;
-          const chosenAdminPin = chosenState.adminPin || (existing && existing.adminPin) || "";
           const ownPhoto = (row.profile_photo || chosenState.profilePhoto || (existing && existing.profilePhoto) || "");
+          const chosenAdminPin = chosenState.adminPin || (existing && existing.adminPin) || "";
 
           const mergedObj = {
             fullName: useLocalState ? (existing.fullName || row.full_name || "Member") : (row.full_name || (existing && existing.fullName) || "Member"),
@@ -1870,6 +1869,7 @@
             referralCode: row.referral_code || (existing && existing.referralCode) || "",
             referredByCode: row.referred_by_code || (existing && existing.referredByCode) || null,
             profilePhoto: ownPhoto,
+            adminPin: chosenAdminPin,
             createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
             isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
             state: {
@@ -1884,6 +1884,7 @@
               transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
               challengeLogs: Array.isArray(chosenState.challengeLogs) ? chosenState.challengeLogs : [],
               profilePhoto: ownPhoto,
+              adminPin: chosenAdminPin,
               isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
               updatedAt: chosenState.updatedAt || row.updated_at || new Date().toISOString()
             }
@@ -1915,7 +1916,7 @@
           renderActivePlansSection();
         }
 
-        if (isAdminAccountLoggedIn() && document.getElementById("screen-admin")?.classList.contains("active")) {
+        if (isAdminAccountLoggedIn() && adminTwoStepUnlocked && document.getElementById("screen-admin")?.classList.contains("active")) {
           renderAdminWorkspace();
         }
       } catch (err) {
@@ -1939,6 +1940,7 @@
           referralCode: data.referral_code || "",
           referredByCode: data.referred_by_code || null,
           profilePhoto: data.profile_photo || (data.state_json && data.state_json.profilePhoto) || "",
+          adminPin: (data.state_json && data.state_json.adminPin) || "",
           state: data.state_json || {}
         };
       } catch (err) {
@@ -1958,6 +1960,7 @@
     let proofScreenshotData = "";
     let proofScreenshotName = "";
     let adminTwoStepUnlocked = false;
+    let adminPinModalMode = "verify";
 
     let depositProofLock = false;
     let rechargeBtnLock = false;
@@ -2055,6 +2058,135 @@
         return freshAcc.state.profilePhoto.trim();
       }
       return "";
+    }
+
+    function getSavedAdminPin() {
+      const acc = getRegisteredAccounts().find(u => u && u.phone === ADMIN_AUTHORIZED_PHONE);
+      if (!acc) return "";
+      const directPin = typeof acc.adminPin === "string" ? acc.adminPin.trim() : "";
+      const statePin = (acc.state && typeof acc.state.adminPin === "string") ? acc.state.adminPin.trim() : "";
+      return directPin || statePin || "";
+    }
+
+    function setSavedAdminPin(newPin) {
+      const accounts = getRegisteredAccounts();
+      const idx = accounts.findIndex(u => u && u.phone === ADMIN_AUTHORIZED_PHONE);
+      if (idx < 0) return false;
+      const cleanPin = String(newPin || "").trim();
+      accounts[idx].adminPin = cleanPin;
+      accounts[idx].state = accounts[idx].state || {};
+      accounts[idx].state.adminPin = cleanPin;
+      saveRegisteredAccounts(accounts);
+      return true;
+    }
+
+    function openAdminPinModal(mode) {
+      adminPinModalMode = mode;
+      const modal = document.getElementById("adminPinModal");
+      const titleEl = document.getElementById("adminPinModalTitle");
+      const descEl = document.getElementById("adminPinModalDesc");
+      const pinInp = document.getElementById("adminPinInput");
+      const confBlock = document.getElementById("adminPinConfirmBlock");
+      const confInp = document.getElementById("adminPinConfirmInput");
+      const submitBtn = document.getElementById("adminPinSubmitBtn");
+      if (!modal || !pinInp) return;
+
+      pinInp.value = "";
+      if (confInp) confInp.value = "";
+
+      if (mode === "create" || mode === "change") {
+        titleEl.textContent = mode === "create" ? "Create 4-Digit Admin PIN" : "Reset / Create 4-Digit Admin PIN";
+        descEl.textContent = "Set your secret 4-digit PIN (digits only) for Admin Panel access.";
+        if (confBlock) confBlock.style.display = "block";
+        if (submitBtn) submitBtn.textContent = "Save PIN";
+      } else {
+        titleEl.textContent = "Enter Secret Admin PIN";
+        descEl.textContent = "Enter your 4-digit secret Admin PIN to open Admin Panel.";
+        if (confBlock) confBlock.style.display = "none";
+        if (submitBtn) submitBtn.textContent = "Unlock";
+      }
+
+      modal.style.display = "flex";
+      setTimeout(() => pinInp.focus(), 60);
+    }
+
+    function closeAdminPinModal() {
+      const modal = document.getElementById("adminPinModal");
+      if (modal) modal.style.display = "none";
+    }
+
+    function submitAdminPinModal() {
+      if (!isAdminAccountLoggedIn()) {
+        closeAdminPinModal();
+        showToast("Admin access denied");
+        return;
+      }
+      const pinVal = (document.getElementById("adminPinInput")?.value || "").trim();
+      if (!/^\d{4}$/.test(pinVal)) {
+        showToast("Enter a 4-digit numeric PIN");
+        return;
+      }
+
+      if (adminPinModalMode === "create" || adminPinModalMode === "change") {
+        const confVal = (document.getElementById("adminPinConfirmInput")?.value || "").trim();
+        if (pinVal !== confVal) {
+          showToast("4-digit PINs do not match");
+          return;
+        }
+        if (!setSavedAdminPin(pinVal)) {
+          showToast("Could not save Admin PIN");
+          return;
+        }
+        adminTwoStepUnlocked = true;
+        closeAdminPinModal();
+        switchTab("admin");
+        setAdminSectionTab("overview");
+        showToast("4-digit Admin PIN set");
+        showPendingAdminPopupOnOpen();
+        return;
+      }
+
+      const savedPin = getSavedAdminPin();
+      if (!savedPin) {
+        openAdminPinModal("create");
+        return;
+      }
+      if (pinVal !== savedPin) {
+        showToast("Incorrect 4-digit Admin PIN");
+        return;
+      }
+      adminTwoStepUnlocked = true;
+      closeAdminPinModal();
+      switchTab("admin");
+      setAdminSectionTab("overview");
+      showPendingAdminPopupOnOpen();
+    }
+
+    function openAdminPinSetupOrVerify(forceMode) {
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Admin access denied");
+        return;
+      }
+      if (forceMode === "change") {
+        openAdminPinModal("change");
+        return;
+      }
+      const existingPin = getSavedAdminPin();
+      if (!existingPin) {
+        openAdminPinModal("create");
+      } else {
+        openAdminPinModal("verify");
+      }
+    }
+
+    function resetAdminPanelPinFromPersonalAccount() {
+      if (!isAdminAccountLoggedIn()) {
+        showToast("Only personal Admin account can reset Admin PIN");
+        return;
+      }
+      setSavedAdminPin("");
+      adminTwoStepUnlocked = false;
+      showToast("Admin PIN reset. Open Admin to create a new 4-digit PIN.");
     }
 
     function hasActivePlanForUser(userObj) {
@@ -2240,8 +2372,8 @@
       if (signupBtnLock) return;
       const fullName = (document.getElementById("signupFullName")?.value || "").trim();
       const phone = (document.getElementById("signupPhone")?.value || "").trim();
-      const password = document.getElementById("signupPassword")?.value || "";
-      const confirmPassword = document.getElementById("signupConfirmPassword")?.value || "";
+      const password = (document.getElementById("signupPassword")?.value || "").trim();
+      const confirmPassword = (document.getElementById("signupConfirmPassword")?.value || "").trim();
       const lockedRefCode = getLockedReferralCodeFromUrl() || null;
 
       if (!fullName) { showToast("Please enter your full name"); return; }
@@ -2255,7 +2387,7 @@
         const existingIdx = accounts.findIndex(u => u.phone === phone);
         const freshState = {
           balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
-          activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: ""
+          activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: "", adminPin: ""
         };
         const uniqueRefCode = generateRandomReferralCode(fullName, phone);
         const userObj = {
@@ -2265,6 +2397,7 @@
           referralCode: uniqueRefCode,
           referredByCode: lockedRefCode,
           profilePhoto: "",
+          adminPin: "",
           createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
           state: freshState
         };
@@ -2288,7 +2421,7 @@
     async function handleLoginSubmit() {
       if (loginBtnLock) return;
       const phone = (document.getElementById("loginPhone")?.value || "").trim();
-      const password = document.getElementById("loginPassword")?.value || "";
+      const password = (document.getElementById("loginPassword")?.value || "").trim();
       if (!phone || !/^0\d{9,11}$/.test(phone)) { showToast("Enter valid phone number (03XXXXXXXXX)"); return; }
       if (!password) { showToast("Please enter password"); return; }
 
@@ -2306,9 +2439,14 @@
             localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
           }
         }
+        if (!acc && sbClient) {
+          await syncAllAccountsFromSupabase();
+          acc = getRegisteredAccounts().find(u => u.phone === phone && String(u.password || "").trim() === password);
+        }
         if (!acc) { showToast("Account not found or password incorrect"); return; }
         if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
 
+        adminTwoStepUnlocked = false;
         resetWorkspaceForFreshSession();
         localStorage.setItem(CURRENT_USER_KEY, acc.phone);
         loadUserStateIntoApp(acc);
@@ -2318,41 +2456,6 @@
       } finally {
         setTimeout(() => { loginBtnLock = false; }, 600);
       }
-    }
-
-    async function changeAccountPassword() {
-      const curUser = getCurrentUser();
-      if (!curUser) { showToast("Please login first"); return; }
-      const curPass = document.getElementById("currentPasswordInput")?.value || "";
-      const newPass = document.getElementById("newPasswordInput")?.value || "";
-      const confPass = document.getElementById("confirmNewPasswordInput")?.value || "";
-
-      if (!curPass || !newPass || !confPass) { showToast("Fill current, new, and confirm password"); return; }
-      if (curUser.password !== curPass) { showToast("Current password is incorrect"); return; }
-      if (newPass.length < 4) { showToast("New password must be at least 4 characters"); return; }
-      if (newPass !== confPass) { showToast("New passwords do not match"); return; }
-
-      const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u.phone === curUser.phone);
-      if (idx >= 0) {
-        accounts[idx].password = newPass;
-        saveRegisteredAccounts(accounts);
-      }
-      if (sbClient) {
-        try {
-          await sbClient.from("portal_accounts").update({
-            password: newPass,
-            updated_at: new Date().toISOString()
-          }).eq("phone", curUser.phone);
-        } catch (err) {
-          console.warn("Supabase password update note:", err);
-        }
-      }
-
-      document.getElementById("currentPasswordInput").value = "";
-      document.getElementById("newPasswordInput").value = "";
-      document.getElementById("confirmNewPasswordInput").value = "";
-      showToast("Password updated successfully");
     }
 
     let activeAdminTab = "overview";
@@ -2402,7 +2505,7 @@
     }
 
     function showPendingAdminPopupOnOpen() {
-      if (!isAdminAccountLoggedIn()) return;
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) return;
       const { pendingDeposits, pendingWithdrawals } = collectPendingAdminRequests();
       const totalPending = pendingDeposits.length + pendingWithdrawals.length;
       if (!totalPending) return;
@@ -2457,126 +2560,10 @@
 
     function openAdminFromRequestAlert() {
       closeAdminRequestAlert();
-      adminTwoStepUnlocked = true;
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) return;
       switchTab("admin");
       setAdminSectionTab(pendingAdminAlertTargetTab);
     }
-
-    
-    let adminPinModalMode = "create";
-
-    function getSavedAdminPin() {
-      const acc = getRegisteredAccounts().find(u => u && u.phone === ADMIN_AUTHORIZED_PHONE);
-      if (!acc) return "";
-      const directPin = typeof acc.adminPin === "string" ? acc.adminPin.trim() : "";
-      const statePin = (acc.state && typeof acc.state.adminPin === "string") ? acc.state.adminPin.trim() : "";
-      return directPin || statePin || "";
-    }
-
-    function setSavedAdminPin(newPin) {
-      const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u && u.phone === ADMIN_AUTHORIZED_PHONE);
-      if (idx < 0) return false;
-      const cleanPin = String(newPin || "").trim();
-      accounts[idx].adminPin = cleanPin;
-      accounts[idx].state = accounts[idx].state || {};
-      accounts[idx].state.adminPin = cleanPin;
-      saveRegisteredAccounts(accounts);
-      return true;
-    }
-
-    function openAdminPinModal(mode) {
-      adminPinModalMode = mode === "verify" ? "verify" : "create";
-      const modal = document.getElementById("adminPinModal");
-      const titleEl = document.getElementById("adminPinModalTitle");
-      const descEl = document.getElementById("adminPinModalDesc");
-      const pinInp = document.getElementById("adminPinInput");
-      const confBlock = document.getElementById("adminPinConfirmBlock");
-      const confInp = document.getElementById("adminPinConfirmInput");
-      const submitBtn = document.getElementById("adminPinSubmitBtn");
-      if (!modal || !pinInp) return;
-
-      pinInp.value = "";
-      if (confInp) confInp.value = "";
-
-      if (adminPinModalMode === "create") {
-        titleEl.textContent = "Create PIN";
-        descEl.textContent = "Create your 4-digit secret PIN for Admin Panel.";
-        if (confBlock) confBlock.style.display = "block";
-        if (submitBtn) submitBtn.textContent = "Create PIN";
-      } else {
-        titleEl.textContent = "Secret PIN";
-        descEl.textContent = "Enter your 4-digit secret PIN to open Admin Panel.";
-        if (confBlock) confBlock.style.display = "none";
-        if (submitBtn) submitBtn.textContent = "Unlock";
-      }
-
-      modal.style.display = "flex";
-      setTimeout(() => pinInp.focus(), 60);
-    }
-
-    function closeAdminPinModal() {
-      const modal = document.getElementById("adminPinModal");
-      if (modal) modal.style.display = "none";
-    }
-
-    function submitAdminPinModal() {
-      if (!isAdminAccountLoggedIn()) {
-        closeAdminPinModal();
-        showToast("Admin access denied");
-        return;
-      }
-      const pinVal = (document.getElementById("adminPinInput")?.value || "").trim();
-      if (!/^\d{4}$/.test(pinVal)) {
-        showToast("Enter a 4-digit PIN");
-        return;
-      }
-
-      if (adminPinModalMode === "create") {
-        const confVal = (document.getElementById("adminPinConfirmInput")?.value || "").trim();
-        if (pinVal !== confVal) {
-          showToast("4-digit PINs do not match");
-          return;
-        }
-        if (!setSavedAdminPin(pinVal)) {
-          showToast("Could not save PIN");
-          return;
-        }
-        adminTwoStepUnlocked = true;
-        closeAdminPinModal();
-        switchTab("admin");
-        setAdminSectionTab("overview");
-        showToast("4-digit Admin PIN set");
-        showPendingAdminPopupOnOpen();
-        return;
-      }
-
-      const savedPin = getSavedAdminPin();
-      if (!savedPin) {
-        openAdminPinModal("create");
-        return;
-      }
-      if (pinVal !== savedPin) {
-        showToast("Incorrect 4-digit PIN");
-        return;
-      }
-      adminTwoStepUnlocked = true;
-      closeAdminPinModal();
-      switchTab("admin");
-      setAdminSectionTab("overview");
-      showPendingAdminPopupOnOpen();
-    }
-
-    function resetAdminPanelFromPersonalAccount() {
-      if (!isAdminAccountLoggedIn()) {
-        showToast("Admin access denied");
-        return;
-      }
-      setSavedAdminPin("");
-      adminTwoStepUnlocked = false;
-      showToast("Admin panel reset. Click Admin to create a new 4-digit PIN.");
-    }
-
 
     function isAdminAccountLoggedIn() {
       const cur = getCurrentUser();
@@ -2590,15 +2577,18 @@
         return;
       }
       await syncAllAccountsFromSupabase();
-      adminTwoStepUnlocked = true;
-      switchTab("admin");
-      setAdminSectionTab("overview");
-      showPendingAdminPopupOnOpen();
+      if (adminTwoStepUnlocked) {
+        switchTab("admin");
+        setAdminSectionTab("overview");
+        showPendingAdminPopupOnOpen();
+        return;
+      }
+      openAdminPinSetupOrVerify();
     }
 
     function refreshAdminVisibility(userObj) {
-      const drawerSec = document.getElementById("drawerAdminSection");
       const isAuthorized = Boolean(userObj && userObj.phone === ADMIN_AUTHORIZED_PHONE);
+      const drawerSec = document.getElementById("drawerAdminSection");
       const pinCard = document.getElementById("adminPersonalPinCard");
       if (drawerSec) drawerSec.style.display = isAuthorized ? "block" : "none";
       if (pinCard) pinCard.style.display = isAuthorized ? "block" : "none";
@@ -2621,7 +2611,7 @@
     }
 
     function setAdminSectionTab(tabKey) {
-      if (!isAdminAccountLoggedIn()) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) {
         showToast("Admin access denied");
         return;
       }
@@ -2636,7 +2626,7 @@
     }
 
     async function refreshAdminWorkspace() {
-      if (!isAdminAccountLoggedIn()) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) {
         showToast("Admin access denied");
         return;
       }
@@ -3066,7 +3056,7 @@
     }
 
     async function runDuePlanCyclesFromUI() {
-      if (!isAdminAccountLoggedIn()) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) {
         showToast("Admin access denied");
         return;
       }
@@ -3118,8 +3108,11 @@
             accounts[idx].referralCode = generateRandomReferralCode(accounts[idx].fullName, accounts[idx].phone);
           }
           const userPhoto = getCurrentUserAvatar(accounts[idx]);
-          const userAdminPin = typeof accounts[idx].adminPin === "string" ? accounts[idx].adminPin.trim() : ((accounts[idx].state && accounts[idx].state.adminPin) || "");
+          const userAdminPin = typeof accounts[idx].adminPin === "string"
+            ? accounts[idx].adminPin.trim()
+            : ((accounts[idx].state && accounts[idx].state.adminPin) || "");
           accounts[idx].profilePhoto = userPhoto;
+          accounts[idx].adminPin = userAdminPin;
           accounts[idx].state = {
             balance: appState.balance,
             totalDeposit: appState.totalDeposit,
@@ -3591,7 +3584,7 @@
         const div = document.createElement("div");
         div.className = "log-item";
         const isPendingAdmin = String(item.status || "").toLowerCase().includes("pending");
-        const canAdminAct = isPendingAdmin && isAdminAccountLoggedIn();
+        const canAdminAct = isPendingAdmin && isAdminAccountLoggedIn() && adminTwoStepUnlocked;
         const adminBtns = canAdminAct
           ? `<div style="display:flex;gap:6px;margin-top:6px;justify-content:flex-end;">
                <button class="preset-btn" type="button" style="padding:4px 8px;font-size:0.7rem;" onclick="adminApproveDeposit(${idx})">Activate</button>
@@ -3663,7 +3656,7 @@
     }
 
     function toggleBlockUserByPhone(targetPhone) {
-      if (!isAdminAccountLoggedIn()) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) {
         showToast("Admin access denied");
         return;
       }
@@ -3683,7 +3676,7 @@
     }
 
     function adminAddManualDeposit() {
-      if (!isAdminAccountLoggedIn()) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) {
         showToast("Admin access denied");
         return;
       }
@@ -3801,6 +3794,14 @@
     }
 
     function switchTab(tabName) {
+      if (tabName === "admin" && (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked)) {
+        if (!isAdminAccountLoggedIn()) {
+          showToast("Admin access denied");
+          return;
+        }
+        openAdminPinSetupOrVerify();
+        return;
+      }
       document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
       const target = document.getElementById("screen-" + tabName);
       if (target) target.classList.add("active");
