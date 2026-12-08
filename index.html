@@ -2570,20 +2570,21 @@
       return Boolean(cur && cur.phone === ADMIN_AUTHORIZED_PHONE);
     }
 
-    async function openAdminFromDrawer() {
+    function openAdminFromDrawer() {
       closeDrawer();
       if (!isAdminAccountLoggedIn()) {
         showToast("Admin option is only for 03429668219");
         return;
       }
-      await syncAllAccountsFromSupabase();
       if (adminTwoStepUnlocked) {
         switchTab("admin");
         setAdminSectionTab("overview");
         showPendingAdminPopupOnOpen();
+        syncAllAccountsFromSupabase();
         return;
       }
       openAdminPinSetupOrVerify();
+      syncAllAccountsFromSupabase();
     }
 
     function refreshAdminVisibility(userObj) {
@@ -2889,7 +2890,7 @@
                 <span class="status-pill" style="${pillStyle}">${d.status}</span>
               </div>
             </div>
-            ${d.screenshot ? `<img src="${d.screenshot}" alt="Proof" style="max-width:100%;max-height:170px;border-radius:12px;object-fit:contain;" />` : ""}
+            ${d.screenshot ? `<div style="position:relative;cursor:pointer;" onclick="openDepositProofLightbox(${uIdx}, ${dIdx})"><img src="${d.screenshot}" alt="Proof" style="width:100%;max-width:100%;max-height:170px;border-radius:12px;object-fit:contain;display:block;" /><div style="margin-top:6px;text-align:center;"><span style="display:inline-block;background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);padding:4px 12px;border-radius:999px;font-size:0.74rem;font-weight:800;">Tap to Open Full Screenshot</span></div></div>` : ""}
             ${isPending ? `
               <div style="display:flex;justify-content:flex-end;gap:8px;">
                 <button type="button" style="border:none;border-radius:10px;padding:7px 14px;font-size:0.76rem;font-weight:800;cursor:pointer;background:#10b981;color:#ffffff;" onclick="adminApproveUserDeposit(${uIdx}, ${dIdx})">Approve</button>
@@ -3811,7 +3812,7 @@
       if (tabName === "team") {
         renderTeamActiveDepositors();
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo(0, 0);
     }
 
     function toggleBalanceMask() {
@@ -3992,6 +3993,46 @@
     setInterval(() => {
       syncAllAccountsFromSupabase();
     }, 8000);
+  </script>
+  <div id="depositProofLightboxModal" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(2,6,23,0.94);backdrop-filter:blur(8px);flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px;" onclick="closeDepositProofLightbox(event)">
+    <div style="width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#f8fafc;">
+      <div style="min-width:0;">
+        <div id="depositProofLightboxTitle" style="font-weight:900;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Deposit Screenshot</div>
+        <div id="depositProofLightboxSub" style="font-size:0.76rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+      </div>
+      <button type="button" onclick="closeDepositProofLightbox()" style="background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.45);color:#fda4af;padding:7px 14px;border-radius:10px;font-weight:800;font-size:0.8rem;cursor:pointer;flex-shrink:0;">✕ Close</button>
+    </div>
+    <div style="width:100%;max-width:520px;max-height:80vh;overflow:auto;display:flex;align-items:center;justify-content:center;border-radius:16px;border:1px solid rgba(148,163,184,0.25);background:#0b1226;padding:8px;" onclick="event.stopPropagation()">
+      <img id="depositProofLightboxImg" alt="Full Deposit Screenshot" style="width:100%;height:auto;max-height:76vh;object-fit:contain;border-radius:10px;display:block;" />
+    </div>
+  </div>
+
+  <script>
+    function openDepositProofLightbox(uIdx, dIdx) {
+      const accounts = getRegisteredAccounts();
+      const u = accounts[uIdx];
+      const d = u && u.state && Array.isArray(u.state.deposits) ? u.state.deposits[dIdx] : null;
+      const src = d && d.screenshot ? d.screenshot : "";
+      if (!src) {
+        showToast("Screenshot unavailable");
+        return;
+      }
+      const modal = document.getElementById("depositProofLightboxModal");
+      const img = document.getElementById("depositProofLightboxImg");
+      const titleEl = document.getElementById("depositProofLightboxTitle");
+      const subEl = document.getElementById("depositProofLightboxSub");
+      if (!modal || !img) return;
+      img.src = src;
+      if (titleEl) titleEl.textContent = `${u.fullName || "Member"} • PKR ${Number(d.amount || 0).toLocaleString()}`;
+      if (subEl) subEl.textContent = `${d.title || "Deposit Proof"} • ${d.time || ""}`;
+      modal.style.display = "flex";
+    }
+
+    function closeDepositProofLightbox(ev) {
+      if (ev && ev.target && ev.target.id !== "depositProofLightboxModal") return;
+      const modal = document.getElementById("depositProofLightboxModal");
+      if (modal) modal.style.display = "none";
+    }
   </script>
 </body>
 </html>
