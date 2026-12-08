@@ -3,320 +3,351 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PKR Earning Plan — Final Admin Panel</title>
+  <title>PKR Earning Plan — App &amp; Integrated Admin Panel</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div id="app" class="flex flex-col lg:flex-row min-h-screen">
-    <!-- Sidebar -->
-    <aside class="w-full lg:w-64 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 flex flex-col justify-between">
-      <div>
-        <div class="flex items-center justify-between mb-6">
-          <div>
-            <h1 class="text-lg font-bold text-emerald-400">PKR Admin Final</h1>
-            <p class="text-xs text-slate-400">Complete Live Control</p>
-          </div>
-          <span id="conn-badge" class="text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Demo Mode</span>
-        </div>
+  <!-- Top Notice Banner -->
+  <div id="top-notice-bar" class="bg-emerald-500/15 border-b border-emerald-500/30 text-emerald-200 text-xs py-2 px-4 text-center"></div>
 
-        <nav class="space-y-1" id="nav-menu">
-          <button data-tab="dashboard" class="nav-btn w-full text-left px-3 py-2 rounded-lg bg-emerald-500/15 text-emerald-300 font-medium text-sm">Dashboard Overview</button>
-          <button data-tab="approvals" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">Live Approvals Queue</button>
-          <button data-tab="users" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">Users &amp; Wallets</button>
-          <button data-tab="plans" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">PKR Plans &amp; Tasks</button>
-          <button data-tab="referrals" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">Referrals &amp; Commissions</button>
-          <button data-tab="announcements" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">Notices &amp; Banners</button>
-          <button data-tab="logs" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">Activity &amp; Audit Logs</button>
-          <button data-tab="settings" class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm">System Settings</button>
-        </nav>
-      </div>
-
-      <div class="mt-6 pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
-        <div>Currency: <strong class="text-slate-200">PKR (Rs.)</strong></div>
-        <div>Wallets: JazzCash, EasyPaisa, SadaPay, NayaPay</div>
-        <div id="live-clock" class="text-slate-500"></div>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <main class="flex-1 p-4 md:p-6 overflow-y-auto space-y-6">
-      <!-- Top Bar -->
-      <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+  <!-- Header & Mode Switcher -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
         <div>
-          <h2 id="page-title" class="text-xl font-bold text-white">Dashboard Overview</h2>
-          <p id="page-subtitle" class="text-xs text-slate-400">Real-time PKR balances, withdrawals, deposits, plans, referrals, and live approvals</p>
+          <span class="text-lg font-bold text-emerald-400">PKR Earn Hub</span>
+          <span id="db-status-pill" class="ml-2 text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">Demo Mode</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="refresh-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 border border-slate-700">Refresh Live</button>
-          <button id="export-csv-btn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-medium text-white">Export CSV</button>
-          <button id="seed-demo-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">Reset Demo</button>
+      </div>
+
+      <!-- Main View Switcher: User Earning App vs Integrated Admin Panel -->
+      <div class="flex items-center gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="mode-user-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">User Earning App</button>
+        <button id="mode-admin-btn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800">Admin Panel</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div class="max-w-7xl mx-auto px-4 pt-4">
+    <div id="toast" class="hidden rounded-xl px-4 py-2.5 text-sm font-medium border"></div>
+  </div>
+
+  <!-- ==================== USER EARNING APP VIEW ==================== -->
+  <div id="user-app-view" class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- User Summary Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Logged-in Member</div>
+        <div id="u-name-display" class="text-lg font-bold text-white mt-1">-</div>
+        <div id="u-plan-display" class="text-xs text-emerald-400 mt-0.5">-</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Available Wallet (PKR)</div>
+        <div id="u-balance-display" class="text-2xl font-bold text-emerald-400 mt-1">Rs. 0</div>
+        <div id="u-refcode-display" class="text-xs text-slate-400 mt-0.5">Ref Code: -</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Total Referrals</div>
+        <div id="u-refs-display" class="text-2xl font-bold text-sky-400 mt-1">0</div>
+        <div class="text-xs text-slate-400 mt-0.5">PKR referral rewards</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="text-xs text-slate-400">Switch Active Demo User</div>
+        <select id="active-user-select" class="mt-2 w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"></select>
+      </div>
+    </section>
+
+    <!-- User Navigation Tabs -->
+    <div class="flex flex-wrap gap-2 border-b border-slate-800 pb-3" id="user-subtabs">
+      <button data-utab="overview" class="utab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Earning &amp; Tasks</button>
+      <button data-utab="plans" class="utab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800">PKR Plans</button>
+      <button data-utab="wallet" class="utab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800">Deposit &amp; Withdraw</button>
+      <button data-utab="history" class="utab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800">My Requests</button>
+    </div>
+
+    <!-- User Subtab 1: Tasks & Daily Claim -->
+    <section id="utab-overview" class="utab-panel space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Daily Plan Reward Claim</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Submit daily reward claim for live admin approval</p>
         </div>
-      </header>
+        <button id="user-claim-daily-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Claim Daily PKR Reward</button>
+      </div>
 
-      <!-- Toast -->
-      <div id="toast" class="hidden rounded-lg px-4 py-2.5 text-sm font-medium border"></div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <h3 class="text-base font-bold text-white">Available PKR Earning Tasks</h3>
+        <div id="user-tasks-list" class="space-y-2.5"></div>
+      </div>
+    </section>
 
-      <!-- 1. DASHBOARD -->
-      <section id="tab-dashboard" class="tab-panel space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">Total Users</div>
-            <div id="stat-users" class="text-2xl font-bold text-white mt-1">0</div>
-            <div id="stat-active-users" class="text-xs text-emerald-400 mt-1">0 active</div>
+    <!-- User Subtab 2: PKR Plans -->
+    <section id="utab-plans" class="utab-panel hidden space-y-4">
+      <h2 class="text-base font-bold text-white">Select or Submit Payment Proof for a PKR Plan</h2>
+      <div id="user-plans-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- User Subtab 3: Deposit Proof & Withdrawal -->
+    <section id="utab-wallet" class="utab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Submit Payment Proof / Deposit -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold text-white">Submit Payment Proof (Deposit PKR)</h3>
+        <p id="deposit-instructions" class="text-xs text-slate-400"></p>
+        <form id="user-deposit-form" class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Amount (PKR)</label>
+            <input id="dep-amount" type="number" min="100" required placeholder="e.g. 1000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">Pending Approvals</div>
-            <div id="stat-pending" class="text-2xl font-bold text-amber-400 mt-1">0</div>
-            <div class="text-xs text-slate-400 mt-1">Withdrawals, deposits &amp; tasks</div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Wallet &amp; Transaction ID (TID)</label>
+            <input id="dep-details" type="text" required placeholder="e.g. JazzCash TID #784512" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">Pending Payouts (PKR)</div>
-            <div id="stat-payout-pkr" class="text-2xl font-bold text-rose-400 mt-1">Rs. 0</div>
-            <div class="text-xs text-slate-400 mt-1">Awaiting approval</div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Send Payment Proof for Approval</button>
+        </form>
+      </div>
+
+      <!-- Request PKR Withdrawal -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <h3 class="text-base font-bold text-white">Request PKR Withdrawal</h3>
+        <p id="withdraw-rules-text" class="text-xs text-slate-400"></p>
+        <form id="user-withdraw-form" class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Withdraw Amount (PKR)</label>
+            <input id="wd-amount" type="number" min="100" required placeholder="e.g. 500" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
           </div>
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400">Total User Wallets (PKR)</div>
-            <div id="stat-wallets-pkr" class="text-2xl font-bold text-emerald-400 mt-1">Rs. 0</div>
-            <div class="text-xs text-slate-400 mt-1">Combined PKR balance</div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Receiving Wallet &amp; Account Number</label>
+            <input id="wd-details" type="text" required placeholder="e.g. EasyPaisa • 0300-1234567" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
           </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">Submit Withdrawal Request</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- User Subtab 4: My Requests -->
+    <section id="utab-history" class="utab-panel hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <h3 class="text-base font-bold text-white">My Approvals &amp; Request Status</h3>
+      <div id="user-requests-list" class="space-y-2"></div>
+    </section>
+  </div>
+
+  <!-- ==================== INTEGRATED ADMIN PANEL VIEW ==================== -->
+  <div id="admin-panel-view" class="hidden max-w-7xl mx-auto px-4 py-6">
+    <div class="flex flex-col lg:flex-row gap-6">
+      <!-- Admin Sidebar -->
+      <aside class="w-full lg:w-64 shrink-0 bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 h-fit">
+        <div>
+          <h2 class="text-base font-bold text-emerald-400">Admin Control Center</h2>
+          <p class="text-xs text-slate-400">Live approvals, wallets, plans &amp; rules</p>
         </div>
 
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-          <div class="xl:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-semibold text-white">Urgent Live Approvals</h3>
-              <button data-jump="approvals" class="text-xs text-emerald-400 hover:underline">Open Full Queue</button>
+        <nav class="space-y-1" id="admin-nav">
+          <button data-atab="dashboard" class="atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300">Dashboard Overview</button>
+          <button data-atab="approvals" class="atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800">Live Approvals Queue</button>
+          <button data-atab="users" class="atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800">Users &amp; Wallets</button>
+          <button data-atab="plans" class="atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800">PKR Plans &amp; Tasks</button>
+          <button data-atab="referrals" class="atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800">Referrals &amp; Notices</button>
+          <button data-atab="logs" class="atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800">Audit Logs &amp; Settings</button>
+        </nav>
+
+        <div class="pt-3 border-t border-slate-800 flex flex-wrap gap-2">
+          <button id="admin-refresh-btn" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Sync Live</button>
+          <button id="admin-export-btn" class="flex-1 px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs text-white">CSV</button>
+          <button id="admin-reset-btn" class="w-full px-2.5 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-xs text-rose-300">Reset Demo Data</button>
+        </div>
+      </aside>
+
+      <!-- Admin Main Content -->
+      <main class="flex-1 space-y-6">
+        <!-- Admin 1: Dashboard -->
+        <section id="atab-dashboard" class="atab-panel space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">Total Users</div>
+              <div id="a-stat-users" class="text-2xl font-bold text-white mt-1">0</div>
+              <div id="a-stat-active" class="text-xs text-emerald-400 mt-1">0 active</div>
             </div>
-            <div id="dashboard-urgent-list" class="space-y-2"></div>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-            <h3 class="font-semibold text-white">Quick Admin Actions</h3>
-            <button id="quick-approve-all-tasks" class="w-full text-left px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-medium border border-emerald-500/30">Approve All Pending Task Claims</button>
-            <button id="quick-credit-daily" class="w-full text-left px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-medium border border-sky-500/30">Credit Daily Plan Rewards to Active Users</button>
-            <button data-jump="announcements" class="w-full text-left px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-medium border border-amber-500/30">Post Urgent Notice Banner</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. LIVE APPROVALS QUEUE -->
-      <section id="tab-approvals" class="tab-panel hidden space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div class="flex flex-wrap gap-2" id="approval-filters">
-            <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium">All Pending</button>
-            <button data-filter="withdrawal" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Withdrawals</button>
-            <button data-filter="deposit" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Payment Proofs</button>
-            <button data-filter="task" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Task Claims</button>
-            <button data-filter="history" class="filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Processed History</button>
-          </div>
-          <input id="approval-search" type="text" placeholder="Search user, wallet, or TID..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white w-full sm:w-64" />
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
-              <tr>
-                <th class="py-3 px-4">Type</th>
-                <th class="py-3 px-4">User</th>
-                <th class="py-3 px-4">Amount (PKR)</th>
-                <th class="py-3 px-4">Wallet / Details</th>
-                <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4 text-right">Live Actions</th>
-              </tr>
-            </thead>
-            <tbody id="approvals-tbody" class="divide-y divide-slate-800"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- 3. USERS & WALLETS -->
-      <section id="tab-users" class="tab-panel hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-          <h3 class="font-semibold text-white text-sm">Add New User Account</h3>
-          <form id="add-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <input id="new-user-name" type="text" required placeholder="Full Name" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <input id="new-user-phone" type="text" required placeholder="03XX-XXXXXXX" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <select id="new-user-plan" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></select>
-            <input id="new-user-balance" type="number" min="0" value="0" placeholder="Starting PKR" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-4 py-2 text-xs font-semibold">Add User</button>
-          </form>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <input id="user-search" type="text" placeholder="Search name, phone, plan, or ref code..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white w-full sm:w-72" />
-          <div class="text-xs text-slate-400">Credit/debit PKR, change plan, or block/unblock live</div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
-              <tr>
-                <th class="py-3 px-4">User</th>
-                <th class="py-3 px-4">Plan</th>
-                <th class="py-3 px-4">Balance (PKR)</th>
-                <th class="py-3 px-4">Referrals</th>
-                <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4 text-right">Live Actions</th>
-              </tr>
-            </thead>
-            <tbody id="users-tbody" class="divide-y divide-slate-800"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- 4. PKR PLANS & TASKS -->
-      <section id="tab-plans" class="tab-panel hidden space-y-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
-          <h3 class="font-semibold text-white">Create / Add PKR Earning Plan</h3>
-          <form id="plan-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <input id="plan-name" type="text" required placeholder="Plan Name (e.g. VIP Tier)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <input id="plan-fee" type="number" required min="0" placeholder="Join Fee (PKR)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <input id="plan-daily" type="number" required min="0" placeholder="Daily Reward (PKR)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <input id="plan-ref" type="number" required min="0" placeholder="Referral Bonus (PKR)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-4 py-2 text-xs font-semibold">Save PKR Plan</button>
-          </form>
-        </div>
-
-        <div id="plans-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
-          <h3 class="font-semibold text-white">Daily Earning Tasks Manager</h3>
-          <form id="task-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input id="task-title" type="text" required placeholder="Task Title (e.g. Watch 30s Promo Video)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <input id="task-reward" type="number" required min="1" placeholder="Reward (PKR)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg px-4 py-2 text-xs font-semibold">Add Task</button>
-          </form>
-          <div id="tasks-list" class="space-y-2"></div>
-        </div>
-      </section>
-
-      <!-- 5. REFERRALS & COMMISSIONS -->
-      <section id="tab-referrals" class="tab-panel hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
-          <h3 class="font-semibold text-white">Referral Commission Rates</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Level 1 Direct Bonus (PKR)</label>
-              <input id="ref-l1" type="number" value="150" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">Pending Approvals</div>
+              <div id="a-stat-pending" class="text-2xl font-bold text-amber-400 mt-1">0</div>
+              <div class="text-xs text-slate-400 mt-1">Live queue items</div>
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Level 2 Indirect Bonus (PKR)</label>
-              <input id="ref-l2" type="number" value="50" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">Pending Withdrawals (PKR)</div>
+              <div id="a-stat-payouts" class="text-2xl font-bold text-rose-400 mt-1">Rs. 0</div>
+              <div class="text-xs text-slate-400 mt-1">Awaiting payout</div>
             </div>
-            <div class="flex items-end">
-              <button id="save-ref-btn" class="w-full px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Update Referral Rules</button>
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div class="text-xs text-slate-400">Total User Wallets (PKR)</div>
+              <div id="a-stat-wallets" class="text-2xl font-bold text-emerald-400 mt-1">Rs. 0</div>
+              <div class="text-xs text-slate-400 mt-1">Combined balances</div>
             </div>
           </div>
-        </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
-              <tr>
-                <th class="py-3 px-4">User</th>
-                <th class="py-3 px-4">Referral Code</th>
-                <th class="py-3 px-4">Total Referrals</th>
-                <th class="py-3 px-4">Est. Referral Earnings</th>
-              </tr>
-            </thead>
-            <tbody id="referrals-tbody" class="divide-y divide-slate-800"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- 6. NOTICES & BANNERS -->
-      <section id="tab-announcements" class="tab-panel hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4 max-w-2xl">
-          <h3 class="font-semibold text-white">Broadcast App Announcement / Payment Notice</h3>
-          <form id="notice-form" class="space-y-3">
-            <input id="notice-title" type="text" required placeholder="Notice Heading (e.g. JazzCash Instant Payouts Active)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            <textarea id="notice-body" rows="3" required placeholder="Write message shown to users in the app..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></textarea>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Publish Notice</button>
-          </form>
-        </div>
-        <div id="notices-list" class="space-y-2 max-w-2xl"></div>
-      </section>
-
-      <!-- 7. ACTIVITY & AUDIT LOGS -->
-      <section id="tab-logs" class="tab-panel hidden space-y-4">
-        <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h3 class="font-semibold text-white">Live Admin Audit Log</h3>
-          <button id="clear-logs-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Clear Logs</button>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <div id="logs-list" class="space-y-2 text-xs"></div>
-        </div>
-      </section>
-
-      <!-- 8. SYSTEM SETTINGS -->
-      <section id="tab-settings" class="tab-panel hidden space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 max-w-2xl">
-          <h3 class="font-semibold text-white">Supabase &amp; PKR Payout Configuration</h3>
-          <div class="grid grid-cols-1 gap-3">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Supabase Project URL</label>
-              <input id="sb-url" type="text" placeholder="https://your-project.supabase.co" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-white">Pending Live Approvals</h3>
+              <button data-ajump="approvals" class="text-xs text-emerald-400 hover:underline">Manage All</button>
             </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Supabase Anon Key</label>
-              <input id="sb-key" type="password" placeholder="eyJhbGciOi..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <div id="a-urgent-list" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- Admin 2: Live Approvals Queue -->
+        <section id="atab-approvals" class="atab-panel hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <div class="flex flex-wrap gap-2" id="admin-filters">
+              <button data-afilter="all" class="afilter-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium">All Pending</button>
+              <button data-afilter="withdrawal" class="afilter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Withdrawals</button>
+              <button data-afilter="deposit" class="afilter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Deposits</button>
+              <button data-afilter="task" class="afilter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">Tasks &amp; Claims</button>
+              <button data-afilter="history" class="afilter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium">History</button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Min Withdrawal (PKR)</label>
-                <input id="min-withdraw" type="number" value="500" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+            <input id="admin-approval-search" type="text" placeholder="Search user, wallet, TID..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white w-full sm:w-60" />
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
+                <tr>
+                  <th class="py-3 px-4">Type</th>
+                  <th class="py-3 px-4">User</th>
+                  <th class="py-3 px-4">Amount (PKR)</th>
+                  <th class="py-3 px-4">Details</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-approvals-tbody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Admin 3: Users & Wallets -->
+        <section id="atab-users" class="atab-panel hidden space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <h3 class="font-bold text-white text-sm">Add User</h3>
+            <form id="admin-add-user-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <input id="au-name" type="text" required placeholder="User Name" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="au-phone" type="text" required placeholder="03XX-XXXXXXX" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <select id="au-plan" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+              <input id="au-balance" type="number" min="0" value="0" placeholder="Balance PKR" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-semibold">Create User</button>
+            </form>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <input id="admin-user-search" type="text" placeholder="Search user, phone, plan, code..." class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white w-full sm:w-72" />
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-950/70 text-slate-400 text-xs uppercase border-b border-slate-800">
+                <tr>
+                  <th class="py-3 px-4">User</th>
+                  <th class="py-3 px-4">Plan</th>
+                  <th class="py-3 px-4">Balance (PKR)</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-users-tbody" class="divide-y divide-slate-800"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Admin 4: Plans & Tasks -->
+        <section id="atab-plans" class="atab-panel hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+            <h3 class="font-bold text-white text-sm">Add PKR Plan</h3>
+            <form id="admin-plan-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <input id="ap-name" type="text" required placeholder="Plan Name" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="ap-fee" type="number" required min="0" placeholder="Join Fee (PKR)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="ap-daily" type="number" required min="0" placeholder="Daily Reward (PKR)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="ap-ref" type="number" required min="0" placeholder="Ref Bonus (PKR)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-semibold">Save Plan</button>
+            </form>
+            <div id="admin-plans-list" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2"></div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+            <h3 class="font-bold text-white text-sm">Manage Earning Tasks</h3>
+            <form id="admin-task-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input id="at-title" type="text" required placeholder="Task Title" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="at-reward" type="number" required min="1" placeholder="Reward (PKR)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-semibold">Add Task</button>
+            </form>
+            <div id="admin-tasks-list" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- Admin 5: Referrals & Notices -->
+        <section id="atab-referrals" class="atab-panel hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 max-w-xl">
+            <h3 class="font-bold text-white text-sm">Broadcast Top Notice to App</h3>
+            <form id="admin-notice-form" class="space-y-3">
+              <input id="an-title" type="text" required placeholder="Notice Title" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="an-body" type="text" required placeholder="Notice Message" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Update Banner</button>
+            </form>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <h3 class="font-bold text-white text-sm">Referral Summary</h3>
+            <div id="admin-ref-list" class="space-y-2 text-xs"></div>
+          </div>
+        </section>
+
+        <!-- Admin 6: Audit Logs & Settings -->
+        <section id="atab-logs" class="atab-panel hidden space-y-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 max-w-2xl">
+            <h3 class="font-bold text-white text-sm">Supabase &amp; Wallet Rules</h3>
+            <div class="grid grid-cols-1 gap-3">
+              <input id="as-url" type="text" placeholder="Supabase Project URL" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input id="as-key" type="password" placeholder="Supabase Anon Key" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input id="as-min-wd" type="number" value="500" placeholder="Min Withdrawal (PKR)" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input id="as-wallet" type="text" value="JazzCash / EasyPaisa" placeholder="Deposit Wallet Info" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
               </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Payout Fee (%)</label>
-                <input id="payout-fee" type="number" value="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Receiving Wallet</label>
-                <input id="admin-wallet" type="text" value="JazzCash / EasyPaisa" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-              </div>
             </div>
-            <label class="flex items-center gap-2 text-xs text-slate-300 pt-1">
-              <input id="maintenance-toggle" type="checkbox" class="rounded bg-slate-950 border-slate-700" />
-              <span>Enable Maintenance Mode for Users</span>
-            </label>
+            <div class="flex flex-wrap gap-2">
+              <button id="as-save-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Save &amp; Connect</button>
+              <button id="as-demo-btn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Local Demo Mode</button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <button id="save-settings-btn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Save &amp; Connect Live</button>
-            <button id="disconnect-sb-btn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Use Local Demo Mode</button>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+            <h3 class="font-bold text-white text-sm">Live Audit Logs</h3>
+            <div id="admin-logs-list" class="space-y-1.5 text-xs"></div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
+      </main>
+    </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "pkr_earning_admin_final_v2";
+    const STORAGE_KEY = "pkr_unified_app_admin_v3";
     let sbClient = null;
-    let activeFilter = "all";
+    let activeUserId = "u1";
+    let adminFilter = "all";
 
-    const initialState = () => ({
+    const defaultState = () => ({
       settings: {
         sbUrl: "",
         sbKey: "",
         minWithdraw: 500,
-        payoutFee: 2,
-        adminWallet: "JazzCash / EasyPaisa",
-        maintenanceMode: false,
-        refL1: 150,
-        refL2: 50
+        walletInfo: "Send PKR via JazzCash / EasyPaisa and enter TID below."
+      },
+      notice: {
+        title: "PKR Live System Active:",
+        body: "Submit tasks, payment proofs, or withdrawal requests and manage everything live inside the Admin Panel."
       },
       users: [
         { id: "u1", name: "Bilal Ahmed", phone: "0300-4123456", plan: "Starter PKR", balance: 1850, referrals: 4, status: "active", refCode: "BILAL10" },
         { id: "u2", name: "Hina Tariq", phone: "0321-7788990", plan: "Growth PKR", balance: 5400, referrals: 11, status: "active", refCode: "HINA25" },
-        { id: "u3", name: "Usman Raza", phone: "0345-6192837", plan: "Starter PKR", balance: 920, referrals: 2, status: "active", refCode: "USMAN05" },
-        { id: "u4", name: "Zainab Noor", phone: "0312-9081726", plan: "Pro PKR", balance: 12300, referrals: 19, status: "blocked", refCode: "ZAINAB50" }
-      ],
-      approvals: [
-        { id: "a1", type: "withdrawal", userId: "u1", userName: "Bilal Ahmed", amount: 1200, details: "JazzCash • 0300-4123456", status: "pending", createdAt: "Just now" },
-        { id: "a2", type: "deposit", userId: "u2", userName: "Hina Tariq", amount: 3000, details: "EasyPaisa TID #EP984312 • Growth PKR", status: "pending", createdAt: "12 mins ago" },
-        { id: "a3", type: "task", userId: "u3", userName: "Usman Raza", amount: 250, details: "Daily Ad & Referral Task Proof", status: "pending", createdAt: "28 mins ago" },
-        { id: "a4", type: "withdrawal", userId: "u2", userName: "Hina Tariq", amount: 2500, details: "SadaPay • 0321-7788990", status: "pending", createdAt: "1 hr ago" }
+        { id: "u3", name: "Usman Raza", phone: "0345-6192837", plan: "Starter PKR", balance: 920, referrals: 2, status: "active", refCode: "USMAN05" }
       ],
       plans: [
         { id: "p1", name: "Starter PKR", fee: 1000, dailyReward: 80, referralBonus: 150, active: true },
@@ -324,25 +355,39 @@
         { id: "p3", name: "Pro PKR", fee: 7500, dailyReward: 700, referralBonus: 1200, active: true }
       ],
       tasks: [
-        { id: "t1", title: "Daily Check-In & Ad View", reward: 50, active: true },
-        { id: "t2", title: "Share Referral Link on WhatsApp", reward: 100, active: true }
+        { id: "t1", title: "Daily Check-In & Promo Task", reward: 50, active: true },
+        { id: "t2", title: "Share Referral Link & Submit Proof", reward: 120, active: true }
       ],
-      notices: [
-        { id: "n1", title: "PKR Withdrawals Open", body: "Minimum withdrawal is Rs. 500 via JazzCash, EasyPaisa, SadaPay, and NayaPay.", time: "Today" }
+      approvals: [
+        { id: "a1", type: "withdrawal", userId: "u1", userName: "Bilal Ahmed", amount: 1200, details: "JazzCash • 0300-4123456", status: "pending", time: "Just now" },
+        { id: "a2", type: "deposit", userId: "u2", userName: "Hina Tariq", amount: 3000, details: "EasyPaisa TID #EP984312", status: "pending", time: "10m ago" },
+        { id: "a3", type: "task", userId: "u3", userName: "Usman Raza", amount: 120, details: "Share Referral Link & Submit Proof", status: "pending", time: "25m ago" }
       ],
       logs: [
-        { id: "l1", text: "Final PKR Earning Admin Panel initialized.", time: "Today" }
+        { id: "l1", text: "Unified PKR Earning App + Admin Panel loaded cleanly.", time: "Today" }
       ]
     });
-
-    let state = loadState();
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return { ...initialState(), ...JSON.parse(raw), settings: { ...initialState().settings, ...(JSON.parse(raw).settings || {}) } };
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const base = defaultState();
+          return {
+            ...base,
+            ...parsed,
+            settings: { ...base.settings, ...(parsed.settings || {}) },
+            notice: { ...base.notice, ...(parsed.notice || {}) }
+          };
+        }
       } catch (e) {}
-      return initialState();
+      return defaultState();
+    }
+
+    let state = loadState();
+    if (!state.users.some(u => u.id === activeUserId) && state.users[0]) {
+      activeUserId = state.users[0].id;
     }
 
     function saveState() {
@@ -351,57 +396,59 @@
       } catch (e) {}
     }
 
+    function formatPKR(n) {
+      return "Rs. " + Number(n || 0).toLocaleString("en-PK");
+    }
+
     function addLog(text) {
-      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      state.logs.unshift({ id: "l_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), text, time: now });
-      state.logs = state.logs.slice(0, 80);
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      state.logs.unshift({ id: "l_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), text, time });
+      state.logs = state.logs.slice(0, 60);
     }
 
-    function showToast(msg, type = "success") {
-      const toast = document.getElementById("toast");
-      toast.className = "rounded-lg px-4 py-2.5 text-sm font-medium border " + (
-        type === "success"
-          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-          : "bg-rose-500/15 text-rose-300 border-rose-500/30"
+    function showToast(msg, ok = true) {
+      const el = document.getElementById("toast");
+      el.className = "rounded-xl px-4 py-2.5 text-sm font-medium border " + (
+        ok ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-rose-500/15 text-rose-300 border-rose-500/30"
       );
-      toast.textContent = msg;
-      toast.classList.remove("hidden");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 3000);
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__tTimer);
+      window.__tTimer = setTimeout(() => el.classList.add("hidden"), 3000);
     }
 
-    function formatPKR(num) {
-      return "Rs. " + Number(num || 0).toLocaleString("en-PK");
+    function getActiveUser() {
+      return state.users.find(u => u.id === activeUserId) || state.users[0];
     }
 
-    async function initSupabaseIfConfigured() {
-      const badge = document.getElementById("conn-badge");
+    async function connectSupabaseIfNeeded() {
+      const pill = document.getElementById("db-status-pill");
       if (state.settings.sbUrl && state.settings.sbKey && window.supabase) {
         try {
           sbClient = window.supabase.createClient(state.settings.sbUrl, state.settings.sbKey);
-          badge.textContent = "Supabase Live";
-          badge.className = "text-xs px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-          await syncFromSupabase();
+          pill.textContent = "Supabase Live";
+          pill.className = "ml-2 text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+          await pullFromSupabase();
         } catch (err) {
           sbClient = null;
-          badge.textContent = "Demo Mode";
-          badge.className = "text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
+          pill.textContent = "Demo Mode";
+          pill.className = "ml-2 text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
         }
       } else {
         sbClient = null;
-        badge.textContent = "Demo Mode";
-        badge.className = "text-xs px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        pill.textContent = "Demo Mode";
+        pill.className = "ml-2 text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30";
       }
     }
 
-    async function syncFromSupabase() {
+    async function pullFromSupabase() {
       if (!sbClient) return;
       try {
         const [uRes, aRes, pRes, lRes] = await Promise.all([
           sbClient.from("users").select("*").order("created_at", { ascending: false }),
           sbClient.from("approvals").select("*").order("created_at", { ascending: false }),
           sbClient.from("plans").select("*").order("fee", { ascending: true }),
-          sbClient.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(40)
+          sbClient.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(30)
         ]);
         if (!uRes.error && uRes.data?.length) state.users = uRes.data;
         if (!aRes.error && aRes.data) state.approvals = aRes.data;
@@ -414,17 +461,15 @@
           }));
         }
         saveState();
-        renderAll();
       } catch (e) {}
     }
 
-    async function handleApprovalDecision(approvalId, decision) {
-      const item = state.approvals.find(a => a.id === approvalId);
+    async function decideApproval(id, decision) {
+      const item = state.approvals.find(a => a.id === id);
       if (!item || item.status !== "pending") return;
 
       item.status = decision;
       const user = state.users.find(u => u.id === item.userId || u.name === item.userName);
-
       if (decision === "approved" && user) {
         if (item.type === "deposit" || item.type === "task") {
           user.balance = Number(user.balance || 0) + Number(item.amount || 0);
@@ -439,282 +484,236 @@
       if (sbClient) {
         try {
           await sbClient.from("approvals").update({ status: decision }).eq("id", item.id);
-          if (user) {
-            await sbClient.from("users").update({ balance: user.balance }).eq("id", user.id);
-          }
+          if (user) await sbClient.from("users").update({ balance: user.balance }).eq("id", user.id);
           await sbClient.from("audit_logs").insert({ message: logMsg });
         } catch (e) {}
       }
 
       saveState();
       renderAll();
-      showToast(`${item.type.toUpperCase()} ${decision} for ${item.userName}`, decision === "approved" ? "success" : "error");
+      showToast(logMsg, decision === "approved");
     }
 
-    async function adjustUserBalance(userId, delta) {
-      const user = state.users.find(u => u.id === userId);
-      if (!user) return;
-      user.balance = Math.max(0, Number(user.balance || 0) + delta);
-      const msg = `Adjusted ${user.name} wallet by ${delta >= 0 ? "+" : ""}${formatPKR(delta)} -> ${formatPKR(user.balance)}`;
-      addLog(msg);
-
-      if (sbClient) {
-        try {
-          await sbClient.from("users").update({ balance: user.balance }).eq("id", user.id);
-          await sbClient.from("audit_logs").insert({ message: msg });
-        } catch (e) {}
-      }
-
-      saveState();
-      renderAll();
-      showToast(msg);
-    }
-
-    async function changeUserPlan(userId, newPlan) {
-      const user = state.users.find(u => u.id === userId);
-      if (!user) return;
-      user.plan = newPlan;
-      const msg = `Changed ${user.name} plan to "${newPlan}"`;
-      addLog(msg);
-      if (sbClient) {
-        try {
-          await sbClient.from("users").update({ plan: newPlan }).eq("id", user.id);
-          await sbClient.from("audit_logs").insert({ message: msg });
-        } catch (e) {}
-      }
-      saveState();
-      renderAll();
-      showToast(msg);
-    }
-
-    async function toggleUserStatus(userId) {
-      const user = state.users.find(u => u.id === userId);
-      if (!user) return;
-      user.status = user.status === "active" ? "blocked" : "active";
-      const msg = `Set ${user.name} status to ${user.status.toUpperCase()}`;
-      addLog(msg);
-
-      if (sbClient) {
-        try {
-          await sbClient.from("users").update({ status: user.status }).eq("id", user.id);
-          await sbClient.from("audit_logs").insert({ message: msg });
-        } catch (e) {}
-      }
-
-      saveState();
-      renderAll();
-      showToast(msg);
-    }
-
-    function togglePlanActive(planId) {
-      const p = state.plans.find(x => x.id === planId);
-      if (!p) return;
-      p.active = !p.active;
-      addLog(`Plan "${p.name}" set to ${p.active ? "Active" : "Paused"}`);
-      saveState();
-      renderAll();
-    }
-
-    function deletePlan(planId) {
-      const p = state.plans.find(x => x.id === planId);
-      if (!p) return;
-      state.plans = state.plans.filter(x => x.id !== planId);
-      addLog(`Deleted plan "${p.name}"`);
-      saveState();
-      renderAll();
-    }
-
-    function toggleTaskActive(taskId) {
-      const t = state.tasks.find(x => x.id === taskId);
-      if (!t) return;
-      t.active = !t.active;
-      addLog(`Task "${t.title}" set to ${t.active ? "Active" : "Paused"}`);
-      saveState();
-      renderAll();
-    }
-
-    function deleteNotice(noticeId) {
-      state.notices = state.notices.filter(n => n.id !== noticeId);
-      saveState();
-      renderAll();
-    }
-
-    function renderStats() {
-      const pending = state.approvals.filter(a => a.status === "pending");
-      const activeUsers = state.users.filter(u => u.status === "active");
-      const pendingPayoutPkr = pending.filter(a => a.type === "withdrawal").reduce((s, a) => s + Number(a.amount || 0), 0);
-      const totalWalletsPkr = state.users.reduce((s, u) => s + Number(u.balance || 0), 0);
-
-      document.getElementById("stat-users").textContent = state.users.length;
-      document.getElementById("stat-active-users").textContent = `${activeUsers.length} active`;
-      document.getElementById("stat-pending").textContent = pending.length;
-      document.getElementById("stat-payout-pkr").textContent = formatPKR(pendingPayoutPkr);
-      document.getElementById("stat-wallets-pkr").textContent = formatPKR(totalWalletsPkr);
-
-      const urgentBox = document.getElementById("dashboard-urgent-list");
-      if (!pending.length) {
-        urgentBox.innerHTML = `<div class="text-xs text-slate-400 py-4 text-center">No pending approvals right now.</div>`;
+    function submitUserApproval(type, amount, details) {
+      const u = getActiveUser();
+      if (!u) return;
+      if (u.status === "blocked") {
+        showToast("Account is blocked. Contact admin.", false);
         return;
       }
+      const amt = Number(amount || 0);
+      if (amt <= 0) {
+        showToast("Enter a valid PKR amount.", false);
+        return;
+      }
+      if (type === "withdrawal") {
+        const minWd = Number(state.settings.minWithdraw || 500);
+        if (amt < minWd) {
+          showToast(`Minimum withdrawal is ${formatPKR(minWd)}.`, false);
+          return;
+        }
+        if (Number(u.balance || 0) < amt) {
+          showToast("Insufficient PKR wallet balance.", false);
+          return;
+        }
+      }
 
-      urgentBox.innerHTML = pending.slice(0, 5).map(item => `
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-lg p-3">
+      const req = {
+        id: "a_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        type,
+        userId: u.id,
+        userName: u.name,
+        amount: amt,
+        details,
+        status: "pending",
+        time: "Just now"
+      };
+      state.approvals.unshift(req);
+      addLog(`User ${u.name} submitted ${type} (${formatPKR(amt)}) -> ${details}`);
+      saveState();
+      renderAll();
+      showToast(`Submitted ${type} request for live admin approval!`);
+    }
+
+    function renderUserView() {
+      document.getElementById("top-notice-bar").innerHTML = `<strong>${state.notice.title}</strong> ${state.notice.body}`;
+
+      const sel = document.getElementById("active-user-select");
+      sel.innerHTML = state.users.map(u => `<option value="${u.id}" ${u.id === activeUserId ? "selected" : ""}>${u.name} (${formatPKR(u.balance)})</option>`).join("");
+
+      const u = getActiveUser();
+      if (u) {
+        document.getElementById("u-name-display").textContent = u.name;
+        document.getElementById("u-plan-display").textContent = `Plan: ${u.plan} • ${u.status.toUpperCase()}`;
+        document.getElementById("u-balance-display").textContent = formatPKR(u.balance);
+        document.getElementById("u-refcode-display").textContent = `Ref Code: ${u.refCode}`;
+        document.getElementById("u-refs-display").textContent = u.referrals || 0;
+      }
+
+      document.getElementById("deposit-instructions").textContent = state.settings.walletInfo;
+      document.getElementById("withdraw-rules-text").textContent = `Minimum withdrawal: ${formatPKR(state.settings.minWithdraw || 500)}. Approved payouts deduct from your PKR wallet.`;
+
+      const tasksBox = document.getElementById("user-tasks-list");
+      const activeTasks = state.tasks.filter(t => t.active);
+      tasksBox.innerHTML = activeTasks.length ? activeTasks.map(t => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+          <div>
+            <div class="text-sm font-semibold text-white">${t.title}</div>
+            <div class="text-xs text-emerald-400 font-medium">Reward: ${formatPKR(t.reward)}</div>
+          </div>
+          <button onclick="submitUserApproval('task', ${Number(t.reward)}, 'Task: ${t.title.replace(/'/g, "")}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Submit Task Claim</button>
+        </div>
+      `).join("") : `<div class="text-xs text-slate-400">No active tasks right now.</div>`;
+
+      const plansGrid = document.getElementById("user-plans-grid");
+      plansGrid.innerHTML = state.plans.map(p => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-white">${p.name}</h4>
+            <span class="text-xs px-2 py-0.5 rounded ${p.active ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"}">${p.active ? "Available" : "Paused"}</span>
+          </div>
+          <div class="text-xl font-bold text-emerald-400">${formatPKR(p.fee)}</div>
+          <div class="text-xs text-slate-300">Daily Reward: <strong>${formatPKR(p.dailyReward)}</strong></div>
+          <div class="text-xs text-slate-300">Referral Bonus: <strong>${formatPKR(p.referralBonus)}</strong></div>
+          <button onclick="submitUserApproval('deposit', ${Number(p.fee)}, 'Plan Upgrade: ${p.name.replace(/'/g, "")}')" class="mt-2 w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Request Plan Activation</button>
+        </div>
+      `).join("");
+
+      const myReqs = u ? state.approvals.filter(a => a.userId === u.id || a.userName === u.name) : [];
+      const reqBox = document.getElementById("user-requests-list");
+      reqBox.innerHTML = myReqs.length ? myReqs.map(r => {
+        const badge = r.status === "pending"
+          ? "bg-amber-500/15 text-amber-300"
+          : r.status === "approved"
+            ? "bg-emerald-500/15 text-emerald-300"
+            : "bg-rose-500/15 text-rose-300";
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs">
+            <div>
+              <span class="uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-200 mr-2">${r.type}</span>
+              <strong class="text-white">${formatPKR(r.amount)}</strong>
+              <span class="text-slate-400 ml-2">${r.details}</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded ${badge}">${r.status}</span>
+          </div>
+        `;
+      }).join("") : `<div class="text-xs text-slate-400">No requests submitted yet.</div>`;
+    }
+
+    function renderAdminView() {
+      const pending = state.approvals.filter(a => a.status === "pending");
+      const activeUsers = state.users.filter(u => u.status === "active");
+      const pendingPayouts = pending.filter(a => a.type === "withdrawal").reduce((s, a) => s + Number(a.amount || 0), 0);
+      const totalWallets = state.users.reduce((s, u) => s + Number(u.balance || 0), 0);
+
+      document.getElementById("a-stat-users").textContent = state.users.length;
+      document.getElementById("a-stat-active").textContent = `${activeUsers.length} active`;
+      document.getElementById("a-stat-pending").textContent = pending.length;
+      document.getElementById("a-stat-payouts").textContent = formatPKR(pendingPayouts);
+      document.getElementById("a-stat-wallets").textContent = formatPKR(totalWallets);
+
+      document.getElementById("a-urgent-list").innerHTML = pending.length ? pending.slice(0, 6).map(item => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl p-3">
           <div>
             <span class="text-xs uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 mr-2">${item.type}</span>
             <strong class="text-sm text-white">${item.userName}</strong>
             <span class="text-xs text-slate-400 ml-2">${item.details}</span>
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-sm font-semibold text-emerald-400 mr-2">${formatPKR(item.amount)}</span>
-            <button onclick="handleApprovalDecision('${item.id}', 'approved')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">Approve</button>
-            <button onclick="handleApprovalDecision('${item.id}', 'rejected')" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white">Reject</button>
+            <span class="text-sm font-bold text-emerald-400 mr-1">${formatPKR(item.amount)}</span>
+            <button onclick="decideApproval('${item.id}', 'approved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Approve</button>
+            <button onclick="decideApproval('${item.id}', 'rejected')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">Reject</button>
           </div>
         </div>
-      `).join("");
-    }
+      `).join("") : `<div class="text-xs text-slate-400 py-3">All caught up! No pending approvals.</div>`;
 
-    function renderApprovals() {
-      const q = (document.getElementById("approval-search").value || "").toLowerCase().trim();
+      const qA = (document.getElementById("admin-approval-search").value || "").toLowerCase().trim();
       const rows = state.approvals.filter(a => {
-        const matchesTab = activeFilter === "history"
+        const matchTab = adminFilter === "history"
           ? a.status !== "pending"
-          : (activeFilter === "all" ? a.status === "pending" : a.type === activeFilter && a.status === "pending");
-        const matchesQuery = !q || `${a.userName} ${a.details} ${a.type} ${a.status}`.toLowerCase().includes(q);
-        return matchesTab && matchesQuery;
+          : (adminFilter === "all" ? a.status === "pending" : a.type === adminFilter && a.status === "pending");
+        const matchQ = !qA || `${a.userName} ${a.details} ${a.type} ${a.status}`.toLowerCase().includes(qA);
+        return matchTab && matchQ;
       });
 
-      const tbody = document.getElementById("approvals-tbody");
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No matching items.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = rows.map(item => {
-        const statusClass = item.status === "pending"
+      document.getElementById("admin-approvals-tbody").innerHTML = rows.length ? rows.map(item => {
+        const cls = item.status === "pending"
           ? "bg-amber-500/15 text-amber-300"
           : item.status === "approved"
             ? "bg-emerald-500/15 text-emerald-300"
             : "bg-rose-500/15 text-rose-300";
-
         return `
           <tr class="hover:bg-slate-950/50">
             <td class="py-3 px-4"><span class="text-xs uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-200">${item.type}</span></td>
             <td class="py-3 px-4 font-medium text-white">${item.userName}</td>
             <td class="py-3 px-4 font-semibold text-emerald-400">${formatPKR(item.amount)}</td>
             <td class="py-3 px-4 text-xs text-slate-300">${item.details}</td>
-            <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded ${statusClass}">${item.status}</span></td>
+            <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded ${cls}">${item.status}</span></td>
             <td class="py-3 px-4 text-right space-x-2">
               ${item.status === "pending"
-                ? `<button onclick="handleApprovalDecision('${item.id}', 'approved')" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">Approve</button>
-                   <button onclick="handleApprovalDecision('${item.id}', 'rejected')" class="px-3 py-1 rounded bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white">Reject</button>`
-                : `<span class="text-xs text-slate-500">${item.createdAt || "Done"}</span>`
+                ? `<button onclick="decideApproval('${item.id}', 'approved')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Approve</button>
+                   <button onclick="decideApproval('${item.id}', 'rejected')" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white">Reject</button>`
+                : `<span class="text-xs text-slate-500">${item.time || "Processed"}</span>`
               }
             </td>
           </tr>
         `;
-      }).join("");
-    }
+      }).join("") : `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No records found.</td></tr>`;
 
-    function renderUsers() {
-      const planSelect = document.getElementById("new-user-plan");
       const planNames = state.plans.map(p => p.name);
-      planSelect.innerHTML = planNames.map(n => `<option value="${n}">${n}</option>`).join("");
+      document.getElementById("au-plan").innerHTML = planNames.map(n => `<option value="${n}">${n}</option>`).join("");
 
-      const q = (document.getElementById("user-search").value || "").toLowerCase().trim();
-      const list = state.users.filter(u => !q || `${u.name} ${u.phone} ${u.refCode} ${u.plan}`.toLowerCase().includes(q));
-      const tbody = document.getElementById("users-tbody");
-
-      tbody.innerHTML = list.map(u => `
+      const qU = (document.getElementById("admin-user-search").value || "").toLowerCase().trim();
+      const usersFiltered = state.users.filter(u => !qU || `${u.name} ${u.phone} ${u.plan} ${u.refCode}`.toLowerCase().includes(qU));
+      document.getElementById("admin-users-tbody").innerHTML = usersFiltered.map(u => `
         <tr class="hover:bg-slate-950/50">
           <td class="py-3 px-4">
             <div class="font-medium text-white">${u.name}</div>
-            <div class="text-xs text-slate-400">${u.phone} • Code: ${u.refCode}</div>
+            <div class="text-xs text-slate-400">${u.phone} • ${u.refCode}</div>
           </td>
           <td class="py-3 px-4">
-            <select onchange="changeUserPlan('${u.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200">
+            <select onchange="adminChangePlan('${u.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200">
               ${planNames.map(n => `<option value="${n}" ${u.plan === n ? "selected" : ""}>${n}</option>`).join("")}
             </select>
           </td>
           <td class="py-3 px-4 font-semibold text-emerald-400">${formatPKR(u.balance)}</td>
-          <td class="py-3 px-4 text-xs text-slate-300">${u.referrals}</td>
-          <td class="py-3 px-4">
-            <span class="text-xs px-2 py-0.5 rounded ${u.status === "active" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}">${u.status}</span>
-          </td>
+          <td class="py-3 px-4"><span class="text-xs px-2 py-0.5 rounded ${u.status === "active" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}">${u.status}</span></td>
           <td class="py-3 px-4 text-right space-x-1.5">
-            <button onclick="adjustUserBalance('${u.id}', 500)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300">+Rs.500</button>
-            <button onclick="adjustUserBalance('${u.id}', -500)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">-Rs.500</button>
-            <button onclick="toggleUserStatus('${u.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">${u.status === "active" ? "Block" : "Unblock"}</button>
+            <button onclick="adminAdjustBalance('${u.id}', 500)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300">+Rs.500</button>
+            <button onclick="adminAdjustBalance('${u.id}', -500)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">-Rs.500</button>
+            <button onclick="adminToggleUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">${u.status === "active" ? "Block" : "Unblock"}</button>
           </td>
         </tr>
       `).join("");
-    }
 
-    function renderPlansAndTasks() {
-      const grid = document.getElementById("plans-grid");
-      grid.innerHTML = state.plans.map(p => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-white">${p.name}</h4>
-            <span class="text-xs px-2 py-0.5 rounded ${p.active ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"}">${p.active ? "Active" : "Paused"}</span>
-          </div>
-          <div class="text-lg font-bold text-emerald-400">Fee: ${formatPKR(p.fee)}</div>
-          <div class="text-xs text-slate-300">Daily Reward: <strong>${formatPKR(p.dailyReward)}</strong></div>
-          <div class="text-xs text-slate-300">Referral Bonus: <strong>${formatPKR(p.referralBonus)}</strong></div>
-          <div class="pt-2 flex gap-2">
-            <button onclick="togglePlanActive('${p.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">${p.active ? "Pause" : "Activate"}</button>
-            <button onclick="deletePlan('${p.id}')" class="px-2.5 py-1 rounded bg-rose-600/20 hover:bg-rose-600/30 text-xs text-rose-300">Delete</button>
-          </div>
+      document.getElementById("admin-plans-list").innerHTML = state.plans.map(p => `
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 space-y-1.5">
+          <div class="font-bold text-white">${p.name}</div>
+          <div class="text-sm font-semibold text-emerald-400">Fee: ${formatPKR(p.fee)}</div>
+          <div class="text-xs text-slate-300">Daily: ${formatPKR(p.dailyReward)} • Ref: ${formatPKR(p.referralBonus)}</div>
         </div>
       `).join("");
 
-      const tasksBox = document.getElementById("tasks-list");
-      tasksBox.innerHTML = state.tasks.map(t => `
-        <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2 text-xs">
-          <div>
-            <strong class="text-white">${t.title}</strong>
-            <span class="text-emerald-400 ml-2 font-semibold">${formatPKR(t.reward)}</span>
-          </div>
-          <button onclick="toggleTaskActive('${t.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">${t.active ? "Active" : "Paused"}</button>
+      document.getElementById("admin-tasks-list").innerHTML = state.tasks.map(t => `
+        <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+          <div><strong class="text-white">${t.title}</strong> <span class="text-emerald-400 ml-2">${formatPKR(t.reward)}</span></div>
+          <button onclick="adminToggleTask('${t.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">${t.active ? "Active" : "Paused"}</button>
         </div>
       `).join("");
-    }
 
-    function renderReferrals() {
-      document.getElementById("ref-l1").value = state.settings.refL1 ?? 150;
-      document.getElementById("ref-l2").value = state.settings.refL2 ?? 50;
-      const tbody = document.getElementById("referrals-tbody");
-      const bonusPerRef = Number(state.settings.refL1 || 150);
-      tbody.innerHTML = state.users.map(u => `
-        <tr class="hover:bg-slate-950/50">
-          <td class="py-3 px-4 font-medium text-white">${u.name}</td>
-          <td class="py-3 px-4 text-xs text-emerald-300">${u.refCode}</td>
-          <td class="py-3 px-4 text-xs text-slate-200">${u.referrals}</td>
-          <td class="py-3 px-4 font-semibold text-emerald-400">${formatPKR(Number(u.referrals || 0) * bonusPerRef)}</td>
-        </tr>
-      `).join("");
-    }
-
-    function renderNotices() {
-      const box = document.getElementById("notices-list");
-      if (!state.notices.length) {
-        box.innerHTML = `<div class="text-xs text-slate-400">No active notices.</div>`;
-        return;
-      }
-      box.innerHTML = state.notices.map(n => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-start justify-between gap-3">
-          <div>
-            <div class="font-semibold text-white text-sm">${n.title}</div>
-            <p class="text-xs text-slate-300 mt-1">${n.body}</p>
-            <div class="text-[11px] text-slate-500 mt-1">${n.time}</div>
-          </div>
-          <button onclick="deleteNotice('${n.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">Remove</button>
+      document.getElementById("admin-ref-list").innerHTML = state.users.map(u => `
+        <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+          <span class="text-white font-medium">${u.name} (${u.refCode})</span>
+          <span class="text-emerald-400 font-semibold">${u.referrals || 0} Referrals</span>
         </div>
       `).join("");
-    }
 
-    function renderLogs() {
-      const box = document.getElementById("logs-list");
-      box.innerHTML = state.logs.map(l => `
+      document.getElementById("as-url").value = state.settings.sbUrl || "";
+      document.getElementById("as-key").value = state.settings.sbKey || "";
+      document.getElementById("as-min-wd").value = state.settings.minWithdraw ?? 500;
+      document.getElementById("as-wallet").value = state.settings.walletInfo || "";
+
+      document.getElementById("admin-logs-list").innerHTML = state.logs.map(l => `
         <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2">
           <span class="text-slate-200">${l.text}</span>
           <span class="text-slate-500 ml-3 shrink-0">${l.time}</span>
@@ -722,224 +721,219 @@
       `).join("");
     }
 
-    function renderSettingsInputs() {
-      document.getElementById("sb-url").value = state.settings.sbUrl || "";
-      document.getElementById("sb-key").value = state.settings.sbKey || "";
-      document.getElementById("min-withdraw").value = state.settings.minWithdraw ?? 500;
-      document.getElementById("payout-fee").value = state.settings.payoutFee ?? 2;
-      document.getElementById("admin-wallet").value = state.settings.adminWallet || "JazzCash / EasyPaisa";
-      document.getElementById("maintenance-toggle").checked = Boolean(state.settings.maintenanceMode);
+    function adminAdjustBalance(uid, delta) {
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      u.balance = Math.max(0, Number(u.balance || 0) + delta);
+      addLog(`Admin adjusted ${u.name} wallet by ${delta >= 0 ? "+" : ""}${formatPKR(delta)} -> ${formatPKR(u.balance)}`);
+      saveState();
+      renderAll();
+      showToast(`Updated ${u.name} wallet: ${formatPKR(u.balance)}`);
+    }
+
+    function adminChangePlan(uid, planName) {
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      u.plan = planName;
+      addLog(`Admin set ${u.name} plan to ${planName}`);
+      saveState();
+      renderAll();
+    }
+
+    function adminToggleUser(uid) {
+      const u = state.users.find(x => x.id === uid);
+      if (!u) return;
+      u.status = u.status === "active" ? "blocked" : "active";
+      addLog(`Admin set ${u.name} status to ${u.status}`);
+      saveState();
+      renderAll();
+    }
+
+    function adminToggleTask(tid) {
+      const t = state.tasks.find(x => x.id === tid);
+      if (!t) return;
+      t.active = !t.active;
+      saveState();
+      renderAll();
     }
 
     function renderAll() {
-      renderStats();
-      renderApprovals();
-      renderUsers();
-      renderPlansAndTasks();
-      renderReferrals();
-      renderNotices();
-      renderLogs();
-      renderSettingsInputs();
+      renderUserView();
+      renderAdminView();
     }
 
-    function switchTab(tabName) {
-      document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
-      document.getElementById("tab-" + tabName).classList.remove("hidden");
-      document.querySelectorAll(".nav-btn").forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.className = "nav-btn w-full text-left px-3 py-2 rounded-lg bg-emerald-500/15 text-emerald-300 font-medium text-sm";
-        } else {
-          btn.className = "nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-slate-800 text-sm";
-        }
-      });
-      const titles = {
-        dashboard: ["Dashboard Overview", "Real-time PKR balances, withdrawals, deposits, plans, referrals, and live approvals"],
-        approvals: ["Live Approvals Queue", "Approve or reject PKR withdrawals, payment proofs, and task claims live"],
-        users: ["Users & Wallets", "Create users, adjust PKR wallets, switch plans, and manage account status"],
-        plans: ["PKR Plans & Tasks", "Configure PKR earning packages, join fees, referral bonuses, and daily tasks"],
-        referrals: ["Referrals & Commissions", "Set referral rewards and track user referral counts"],
-        announcements: ["Notices & Banners", "Publish live announcements to users"],
-        logs: ["Activity & Audit Logs", "Track every admin approval, rejection, and balance change"],
-        settings: ["System Settings", "Connect Supabase live database and configure PKR payout rules"]
-      };
-      const [t, s] = titles[tabName] || titles.dashboard;
-      document.getElementById("page-title").textContent = t;
-      document.getElementById("page-subtitle").textContent = s;
-    }
+    // Top View Switcher
+    document.getElementById("mode-user-btn").addEventListener("click", () => {
+      document.getElementById("user-app-view").classList.remove("hidden");
+      document.getElementById("admin-panel-view").classList.add("hidden");
+      document.getElementById("mode-user-btn").className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white";
+      document.getElementById("mode-admin-btn").className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800";
+    });
 
-    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-    document.querySelectorAll("[data-jump]").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.jump)));
+    document.getElementById("mode-admin-btn").addEventListener("click", () => {
+      document.getElementById("admin-panel-view").classList.remove("hidden");
+      document.getElementById("user-app-view").classList.add("hidden");
+      document.getElementById("mode-admin-btn").className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white";
+      document.getElementById("mode-user-btn").className = "px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800";
+    });
 
-    document.querySelectorAll(".filter-btn").forEach(btn => {
+    // User Subtabs
+    document.querySelectorAll(".utab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        activeFilter = btn.dataset.filter;
-        document.querySelectorAll(".filter-btn").forEach(b => {
+        const target = btn.dataset.utab;
+        document.querySelectorAll(".utab-panel").forEach(p => p.classList.add("hidden"));
+        document.getElementById("utab-" + target).classList.remove("hidden");
+        document.querySelectorAll(".utab-btn").forEach(b => {
           b.className = b === btn
-            ? "filter-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium"
-            : "filter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium";
+            ? "utab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white"
+            : "utab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:bg-slate-800";
         });
-        renderApprovals();
       });
     });
 
-    document.getElementById("approval-search").addEventListener("input", renderApprovals);
-    document.getElementById("user-search").addEventListener("input", renderUsers);
-
-    document.getElementById("quick-approve-all-tasks").addEventListener("click", async () => {
-      const pendingTasks = state.approvals.filter(a => a.type === "task" && a.status === "pending");
-      for (const item of pendingTasks) {
-        await handleApprovalDecision(item.id, "approved");
-      }
-      if (!pendingTasks.length) showToast("No pending task claims to approve.");
-    });
-
-    document.getElementById("quick-credit-daily").addEventListener("click", () => {
-      let credited = 0;
-      state.users.forEach(u => {
-        if (u.status === "active") {
-          const planObj = state.plans.find(p => p.name === u.plan);
-          const reward = Number(planObj?.dailyReward || 50);
-          u.balance = Number(u.balance || 0) + reward;
-          credited += reward;
-        }
+    // Admin Subtabs
+    function switchAdminTab(tab) {
+      document.querySelectorAll(".atab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById("atab-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".atab-btn").forEach(b => {
+        b.className = b.dataset.atab === tab
+          ? "atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300"
+          : "atab-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800";
       });
-      const msg = `Credited daily plan rewards (${formatPKR(credited)} total) to active users.`;
-      addLog(msg);
-      saveState();
-      renderAll();
-      showToast(msg);
+    }
+
+    document.querySelectorAll(".atab-btn").forEach(btn => btn.addEventListener("click", () => switchAdminTab(btn.dataset.atab)));
+    document.querySelectorAll("[data-ajump]").forEach(btn => btn.addEventListener("click", () => switchAdminTab(btn.dataset.ajump)));
+
+    document.querySelectorAll(".afilter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        adminFilter = btn.dataset.afilter;
+        document.querySelectorAll(".afilter-btn").forEach(b => {
+          b.className = b === btn
+            ? "afilter-btn px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium"
+            : "afilter-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium";
+        });
+        renderAdminView();
+      });
     });
 
-    document.getElementById("add-user-form").addEventListener("submit", async (e) => {
+    document.getElementById("active-user-select").addEventListener("change", (e) => {
+      activeUserId = e.target.value;
+      renderUserView();
+    });
+
+    document.getElementById("user-claim-daily-btn").addEventListener("click", () => {
+      const u = getActiveUser();
+      if (!u) return;
+      const planObj = state.plans.find(p => p.name === u.plan);
+      const reward = Number(planObj?.dailyReward || 80);
+      submitUserApproval("task", reward, `Daily Reward (${u.plan})`);
+    });
+
+    document.getElementById("user-deposit-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const name = document.getElementById("new-user-name").value.trim();
-      const phone = document.getElementById("new-user-phone").value.trim();
-      const plan = document.getElementById("new-user-plan").value;
-      const balance = Number(document.getElementById("new-user-balance").value || 0);
-      const refCode = (name.replace(/[^a-zA-Z]/g, "").slice(0, 6).toUpperCase() || "USER") + Math.floor(10 + Math.random() * 89);
+      submitUserApproval("deposit", document.getElementById("dep-amount").value, document.getElementById("dep-details").value.trim());
+      e.target.reset();
+    });
 
-      const newUser = { id: "u_" + Date.now(), name, phone, plan, balance, referrals: 0, status: "active", refCode };
-      state.users.unshift(newUser);
-      const msg = `Created user "${name}" (${plan}) with ${formatPKR(balance)}`;
-      addLog(msg);
-      if (sbClient) {
-        try {
-          await sbClient.from("users").insert({ name, phone, plan, balance, referrals: 0, ref_code: refCode, status: "active" });
-          await sbClient.from("audit_logs").insert({ message: msg });
-        } catch (err) {}
-      }
+    document.getElementById("user-withdraw-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitUserApproval("withdrawal", document.getElementById("wd-amount").value, document.getElementById("wd-details").value.trim());
+      e.target.reset();
+    });
+
+    document.getElementById("admin-add-user-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("au-name").value.trim();
+      const phone = document.getElementById("au-phone").value.trim();
+      const plan = document.getElementById("au-plan").value;
+      const balance = Number(document.getElementById("au-balance").value || 0);
+      const refCode = (name.replace(/[^a-zA-Z]/g, "").slice(0, 5).toUpperCase() || "PKR") + Math.floor(10 + Math.random() * 89);
+      const newU = { id: "u_" + Date.now(), name, phone, plan, balance, referrals: 0, status: "active", refCode };
+      state.users.unshift(newU);
+      activeUserId = newU.id;
+      addLog(`Created user "${name}" (${plan}) with ${formatPKR(balance)}`);
       e.target.reset();
       saveState();
       renderAll();
-      showToast(msg);
+      showToast(`User "${name}" created!`);
     });
 
-    document.getElementById("plan-form").addEventListener("submit", async (e) => {
+    document.getElementById("admin-plan-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const plan = {
         id: "p_" + Date.now(),
-        name: document.getElementById("plan-name").value.trim(),
-        fee: Number(document.getElementById("plan-fee").value || 0),
-        dailyReward: Number(document.getElementById("plan-daily").value || 0),
-        referralBonus: Number(document.getElementById("plan-ref").value || 0),
+        name: document.getElementById("ap-name").value.trim(),
+        fee: Number(document.getElementById("ap-fee").value || 0),
+        dailyReward: Number(document.getElementById("ap-daily").value || 0),
+        referralBonus: Number(document.getElementById("ap-ref").value || 0),
         active: true
       };
       state.plans.push(plan);
-      const msg = `Added PKR plan "${plan.name}" (Fee: ${formatPKR(plan.fee)})`;
-      addLog(msg);
-      if (sbClient) {
-        try {
-          await sbClient.from("plans").insert({ name: plan.name, fee: plan.fee, daily_reward: plan.dailyReward, referral_bonus: plan.referralBonus, active: true });
-          await sbClient.from("audit_logs").insert({ message: msg });
-        } catch (err) {}
-      }
+      addLog(`Added plan "${plan.name}" (${formatPKR(plan.fee)})`);
       e.target.reset();
       saveState();
       renderAll();
-      showToast(msg);
+      showToast(`Plan "${plan.name}" saved!`);
     });
 
-    document.getElementById("task-form").addEventListener("submit", (e) => {
+    document.getElementById("admin-task-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const task = {
         id: "t_" + Date.now(),
-        title: document.getElementById("task-title").value.trim(),
-        reward: Number(document.getElementById("task-reward").value || 10),
+        title: document.getElementById("at-title").value.trim(),
+        reward: Number(document.getElementById("at-reward").value || 10),
         active: true
       };
       state.tasks.push(task);
-      const msg = `Added task "${task.title}" (${formatPKR(task.reward)})`;
-      addLog(msg);
+      addLog(`Added task "${task.title}" (${formatPKR(task.reward)})`);
       e.target.reset();
       saveState();
       renderAll();
-      showToast(msg);
+      showToast(`Task "${task.title}" added!`);
     });
 
-    document.getElementById("save-ref-btn").addEventListener("click", () => {
-      state.settings.refL1 = Number(document.getElementById("ref-l1").value || 0);
-      state.settings.refL2 = Number(document.getElementById("ref-l2").value || 0);
-      const msg = `Updated referral bonuses: L1 ${formatPKR(state.settings.refL1)}, L2 ${formatPKR(state.settings.refL2)}`;
-      addLog(msg);
-      saveState();
-      renderAll();
-      showToast(msg);
-    });
-
-    document.getElementById("notice-form").addEventListener("submit", (e) => {
+    document.getElementById("admin-notice-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const title = document.getElementById("notice-title").value.trim();
-      const body = document.getElementById("notice-body").value.trim();
-      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      state.notices.unshift({ id: "n_" + Date.now(), title, body, time });
-      const msg = `Published notice: "${title}"`;
-      addLog(msg);
+      state.notice.title = document.getElementById("an-title").value.trim();
+      state.notice.body = document.getElementById("an-body").value.trim();
+      addLog(`Updated banner: "${state.notice.title}"`);
       e.target.reset();
       saveState();
       renderAll();
-      showToast(msg);
+      showToast("App notice banner updated!");
     });
 
-    document.getElementById("clear-logs-btn").addEventListener("click", () => {
-      state.logs = [{ id: "l_reset", text: "Audit logs cleared by admin.", time: "Now" }];
+    document.getElementById("as-save-btn").addEventListener("click", async () => {
+      state.settings.sbUrl = document.getElementById("as-url").value.trim();
+      state.settings.sbKey = document.getElementById("as-key").value.trim();
+      state.settings.minWithdraw = Number(document.getElementById("as-min-wd").value || 500);
+      state.settings.walletInfo = document.getElementById("as-wallet").value.trim() || "Send PKR via JazzCash / EasyPaisa";
+      addLog("Saved Supabase & wallet settings.");
       saveState();
-      renderLogs();
-      showToast("Logs cleared");
-    });
-
-    document.getElementById("save-settings-btn").addEventListener("click", async () => {
-      state.settings.sbUrl = document.getElementById("sb-url").value.trim();
-      state.settings.sbKey = document.getElementById("sb-key").value.trim();
-      state.settings.minWithdraw = Number(document.getElementById("min-withdraw").value || 500);
-      state.settings.payoutFee = Number(document.getElementById("payout-fee").value || 2);
-      state.settings.adminWallet = document.getElementById("admin-wallet").value.trim();
-      state.settings.maintenanceMode = document.getElementById("maintenance-toggle").checked;
-      addLog("Saved PKR payout settings and Supabase connection config.");
-      saveState();
-      await initSupabaseIfConfigured();
+      await connectSupabaseIfNeeded();
       renderAll();
       showToast("Settings saved!");
     });
 
-    document.getElementById("disconnect-sb-btn").addEventListener("click", async () => {
+    document.getElementById("as-demo-btn").addEventListener("click", async () => {
       state.settings.sbUrl = "";
       state.settings.sbKey = "";
       saveState();
-      await initSupabaseIfConfigured();
+      await connectSupabaseIfNeeded();
       renderAll();
-      showToast("Switched to Local Demo Mode");
+      showToast("Switched to Demo Mode");
     });
 
-    document.getElementById("refresh-btn").addEventListener("click", async () => {
-      await syncFromSupabase();
+    document.getElementById("admin-refresh-btn").addEventListener("click", async () => {
+      await pullFromSupabase();
       renderAll();
-      showToast("Refreshed live data");
+      showToast("Synced data");
     });
 
-    document.getElementById("export-csv-btn").addEventListener("click", () => {
-      const headers = ["ID", "Name", "Phone", "Plan", "Balance_PKR", "Referrals", "Status", "RefCode"];
-      const lines = [headers.join(",")].concat(
-        state.users.map(u => [u.id, `"${u.name}"`, `"${u.phone}"`, `"${u.plan}"`, u.balance, u.referrals, u.status, u.refCode].join(","))
+    document.getElementById("admin-export-btn").addEventListener("click", () => {
+      const lines = ["Name,Phone,Plan,Balance_PKR,Referrals,Status,RefCode"].concat(
+        state.users.map(u => [`"${u.name}"`, `"${u.phone}"`, `"${u.plan}"`, u.balance, u.referrals || 0, u.status, u.refCode].join(","))
       );
       const blob = new Blob([lines.join("
 ")], { type: "text/csv;charset=utf-8;" });
@@ -949,23 +943,22 @@
       a.download = "pkr-users-export.csv";
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Exported PKR users CSV");
+      showToast("CSV exported!");
     });
 
-    document.getElementById("seed-demo-btn").addEventListener("click", () => {
-      state = initialState();
+    document.getElementById("admin-reset-btn").addEventListener("click", () => {
+      state = defaultState();
+      activeUserId = state.users[0].id;
       saveState();
       renderAll();
-      showToast("Demo PKR data reset");
+      showToast("Demo data reset!");
     });
 
-    setInterval(() => {
-      const el = document.getElementById("live-clock");
-      if (el) el.textContent = new Date().toLocaleString();
-    }, 1000);
+    document.getElementById("admin-approval-search").addEventListener("input", renderAdminView);
+    document.getElementById("admin-user-search").addEventListener("input", renderAdminView);
 
-    (async function boot() {
-      await initSupabaseIfConfigured();
+    (async function init() {
+      await connectSupabaseIfNeeded();
       renderAll();
     })();
   </script>
