@@ -3137,8 +3137,9 @@
           lastPayoutAt: now,
           status: "Active"
         });
+      } else {
+        u.state.balance = (Number(u.state.balance) || 0) + amt;
       }
-      u.state.balance = (Number(u.state.balance) || 0) + amt;
 
       u.state.transactions = Array.isArray(u.state.transactions) ? u.state.transactions : [];
       const txIdx = u.state.transactions.findIndex(t =>
@@ -3181,7 +3182,7 @@
       }
       renderAdminWorkspace();
       showToast(matchedPlan
-        ? `${matchedPlan.name} Activated & PKR ${Number(target.amount || 0).toLocaleString()} added for ${u.fullName}`
+        ? `${matchedPlan.name} Activated for ${u.fullName} (24h profit will go to balance)`
         : `Deposit PKR ${Number(target.amount || 0).toLocaleString()} approved for ${u.fullName}`);
     }
 
@@ -3935,8 +3936,9 @@
           lastPayoutAt: now,
           status: "Active"
         });
+      } else {
+        appState.balance += amt;
       }
-      appState.balance += amt;
       if (uIdx >= 0) {
         distributeReferralCommissionsOnDeposit(accounts, uIdx, amt, matchedPlan ? matchedPlan.name : "Deposit");
         saveRegisteredAccounts(accounts);
@@ -4023,7 +4025,9 @@
         activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: []
       };
 
-      const matchedPlan = selectedPlanId ? plansList.find(p => String(p.id) === String(selectedPlanId)) : null;
+      const matchedPlan = selectedPlanId
+        ? plansList.find(p => String(p.id) === String(selectedPlanId))
+        : (plansList.find(p => Number(p.investment) === amt) || null);
       const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
       uState.totalDeposit = (Number(uState.totalDeposit) || 0) + amt;
@@ -4043,8 +4047,9 @@
           lastPayoutAt: now,
           status: "Active"
         });
+      } else {
+        uState.balance = (Number(uState.balance) || 0) + amt;
       }
-      uState.balance = (Number(uState.balance) || 0) + amt;
 
       const logEntry = {
         id: "man_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
@@ -4081,7 +4086,7 @@
       }
       populateAdminSelectors();
       renderAdminWorkspace();
-      showToast(`Manual deposit PKR ${amt.toLocaleString()} added & L1/L2 commissions credited for ${userObj.fullName}`);
+      showToast(matchedPlan ? `${matchedPlan.name} activated for ${userObj.fullName} (24h profit goes to balance)` : `Manual deposit PKR ${amt.toLocaleString()} credited for ${userObj.fullName}`);
     }
 
     function openDrawer() {
