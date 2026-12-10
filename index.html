@@ -1815,21 +1815,59 @@
       console.warn("Supabase client init note:", err);
     }
 
+    function withTimeoutPromise(promise, ms, fallbackVal) {
+      let timerId;
+      const timeoutP = new Promise(resolve => {
+        timerId = setTimeout(() => resolve(fallbackVal), ms);
+      });
+      return Promise.race([promise, timeoutP]).finally(() => clearTimeout(timerId));
+    }
+
+    function mergeRequestLists(primaryArr, secondaryArr) {
+      const a = Array.isArray(primaryArr) ? primaryArr : [];
+      const b = Array.isArray(secondaryArr) ? secondaryArr : [];
+      const seen = new Set();
+      const out = [];
+      const makeKey = (item) => {
+        if (!item || typeof item !== "object") return "";
+        if (item.id) return String(item.id);
+        return `${item.title || ""}|${item.amount || ""}|${item.time || ""}`;
+      };
+      a.forEach(item => {
+        const k = makeKey(item);
+        if (!seen.has(k)) { seen.add(k); out.push(item); }
+      });
+      b.forEach(item => {
+        const k = makeKey(item);
+        if (!seen.has(k)) { seen.add(k); out.push(item); }
+      });
+      return out;
+    }
+
     async function syncAccountToSupabase(userObj) {
       if (!sbClient || !userObj || !userObj.phone) return;
       try {
         const refCodeVal = getOrCreateUserReferralCode(userObj);
-        const { error } = await sbClient.from("portal_accounts").upsert({
+        const rawPhoto = getCurrentUserAvatar(userObj) || null;
+        const safePhoto = (typeof rawPhoto === "string" && rawPhoto.length > 350000) ? null : rawPhoto;
+        const payload = {
           phone: userObj.phone,
           full_name: userObj.fullName,
           password: userObj.password,
           referral_code: refCodeVal,
           referred_by_code: userObj.referredByCode || null,
-          profile_photo: getCurrentUserAvatar(userObj) || null,
+          profile_photo: safePhoto,
           state_json: userObj.state || {},
           updated_at: new Date().toISOString()
-        }, { onConflict: "phone" });
-        if (error) console.warn("Supabase upsert error:", error);
+        };
+        const res = await withTimeoutPromise(
+          sbClient.from("portal_accounts").upsert(payload, { onConflict: "phone" }),
+          5000,
+          { error: { message: "timeout" } }
+        );
+        if (res && res.error) {
+          console.warn("Supabase upsert note:", res.error);
+        }
       } catch (err) {
         console.warn("Supabase upsert note:", err);
       }
@@ -1838,10 +1876,16 @@
     async function syncAllAccountsFromSupabase() {
       if (!sbClient) return;
       try {
-        const { data, error } = await sbClient
-          .from("portal_accounts")
-          .select("*")
-          .order("updated_at", { ascending: false });
+        const res = await withTimeoutPromise(
+          sbClient
+            .from("portal_accounts")
+            .select("*")
+            .order("updated_at", { ascending: false }),
+          5000,
+          { data: null, error: { message: "timeout" } }
+        );
+        const data = res && res.data;
+        const error = res && res.error;
         if (error || !Array.isArray(data) || !data.length) return;
 
         const localList = getRegisteredAccounts();
@@ -1859,8 +1903,19 @@
 
           const useLocalState = existing && localTs > remoteTs + 1500;
           const chosenState = useLocalState ? existingState : remoteState;
+          const otherState = useLocalState ? remoteState : existingState;
           const ownPhoto = (row.profile_photo || chosenState.profilePhoto || (existing && existing.profilePhoto) || "");
-          const chosenAdminPin = chosenState.adminPin || (existing && existing.adminPin) || "";
+          const chosenAdminPin = chosenState.adminPin || otherState.adminPin || (existing && existing.adminPin) || "";
+
+          const mergedDeposits = mergeRequestLists(chosenState.deposits, otherState.deposits);
+          const mergedWithdrawals = mergeRequestLists(chosenState.withdrawals, otherState.withdrawals);
+          const mergedTransactions = mergeRequestLists(chosenState.transactions, otherState.transactions);
+          const mergedChallengeLogs = mergeRequestLists(chosenState.challengeLogs, otherState.challengeLogs);
+          const mergedActivePlans = normalizeActivePlansList(
+            (Array.isArray(chosenState.activePlans) && chosenState.activePlans.length)
+              ? chosenState.activePlans
+              : otherState.activePlans
+          );
 
           const mergedObj = {
             fullName: useLocalState ? (existing.fullName || row.full_name || "Member") : (row.full_name || (existing && existing.fullName) || "Member"),
@@ -1873,16 +1928,16 @@
             createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
             isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
             state: {
-              balance: Number(chosenState.balance) || 0,
-              totalDeposit: Number(chosenState.totalDeposit) || 0,
-              totalWithdraw: Number(chosenState.totalWithdraw) || 0,
-              planBonusEarned: Number(chosenState.planBonusEarned) || 0,
-              referralEarnings: Number(chosenState.referralEarnings) || 0,
-              activePlans: normalizeActivePlansList(chosenState.activePlans),
-              deposits: Array.isArray(chosenState.deposits) ? chosenState.deposits : [],
-              withdrawals: Array.isArray(chosenState.withdrawals) ? chosenState.withdrawals : [],
-              transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
-              challengeLogs: Array.isArray(chosenState.challengeLogs) ? chosenState.challengeLogs : [],
+              balance: Math.max(Number(chosenState.balance) || 0, useLocalState ? 0 : (Number(otherState.balance) || 0)),
+              totalDeposit: Math.max(Number(chosenState.totalDeposit) || 0, Number(otherState.totalDeposit) || 0),
+              totalWithdraw: Math.max(Number(chosenState.totalWithdraw) || 0, Number(otherState.totalWithdraw) || 0),
+              planBonusEarned: Math.max(Number(chosenState.planBonusEarned) || 0, Number(otherState.planBonusEarned) || 0),
+              referralEarnings: Math.max(Number(chosenState.referralEarnings) || 0, Number(otherState.referralEarnings) || 0),
+              activePlans: mergedActivePlans,
+              deposits: mergedDeposits,
+              withdrawals: mergedWithdrawals,
+              transactions: mergedTransactions,
+              challengeLogs: mergedChallengeLogs,
               profilePhoto: ownPhoto,
               adminPin: chosenAdminPin,
               isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
@@ -1893,11 +1948,15 @@
         });
 
         const mergedList = Array.from(byPhone.values());
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedList));
+        try {
+          localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedList));
+        } catch {}
 
         const curPhone = getCurrentUserPhone();
         const curAcc = mergedList.find(u => u.phone === curPhone);
-        if (curAcc && !document.getElementById("authGateOverlay")?.style.display?.includes("none")) {
+        const overlayEl = document.getElementById("authGateOverlay");
+        const isLoggedInNow = Boolean(curAcc && overlayEl && overlayEl.style.display === "none");
+        if (isLoggedInNow) {
           const st = curAcc.state || {};
           appState.balance = Number(st.balance) || 0;
           appState.totalDeposit = Number(st.totalDeposit) || 0;
@@ -1914,9 +1973,11 @@
           document.getElementById("totalWithdrawDisplay").textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
           renderGreetingAvatar(curAcc.fullName);
           renderActivePlansSection();
+          renderTeamActiveDepositors(curAcc);
         }
 
         if (isAdminAccountLoggedIn() && adminTwoStepUnlocked && document.getElementById("screen-admin")?.classList.contains("active")) {
+          populateAdminSelectors();
           renderAdminWorkspace();
         }
       } catch (err) {
@@ -1927,11 +1988,17 @@
     async function fetchAccountFromSupabase(phone) {
       if (!sbClient || !phone) return null;
       try {
-        const { data, error } = await sbClient
-          .from("portal_accounts")
-          .select("*")
-          .eq("phone", phone)
-          .maybeSingle();
+        const res = await withTimeoutPromise(
+          sbClient
+            .from("portal_accounts")
+            .select("*")
+            .eq("phone", phone)
+            .maybeSingle(),
+          4000,
+          { data: null, error: { message: "timeout" } }
+        );
+        const data = res && res.data;
+        const error = res && res.error;
         if (error || !data) return null;
         return {
           fullName: data.full_name,
@@ -2254,7 +2321,7 @@
 
       const cur = rootUser || getCurrentUser();
       if (!cur) {
-        if (badgeEl) badgeEl.textContent = "0 Active";
+        if (badgeEl) badgeEl.textContent = "0 Referrals";
         listEl.innerHTML = `<div class="label-muted" style="font-size:0.82rem;">Please login to view your team.</div>`;
         return;
       }
@@ -2270,29 +2337,35 @@
       level1Users.forEach(u => teamRows.push({ user: u, level: "Level 1 (10%)" }));
       level2Users.forEach(u => teamRows.push({ user: u, level: "Level 2 (1%)" }));
 
-      const activeDepositors = teamRows.filter(({ user }) => {
+      const activeCount = teamRows.filter(({ user }) => {
         const st = user.state || {};
         const dep = Number(st.totalDeposit) || 0;
         const plansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
         return dep > 0 || plansCount > 0;
-      });
+      }).length;
 
       if (badgeEl) {
-        badgeEl.textContent = `${activeDepositors.length} Active`;
+        badgeEl.textContent = `${teamRows.length} Total • ${activeCount} Active`;
       }
 
-      if (!activeDepositors.length) {
-        listEl.innerHTML = `<div class="label-muted" style="font-size:0.82rem;">No active team depositors yet. When your referred users deposit, they will appear here with their deposit amount.</div>`;
+      if (!teamRows.length) {
+        listEl.innerHTML = `<div class="label-muted" style="font-size:0.82rem;">No referrals yet. Share your referral link to build your team.</div>`;
         return;
       }
 
-      listEl.innerHTML = activeDepositors.map(({ user, level }) => {
+      listEl.innerHTML = teamRows.map(({ user, level }) => {
         const st = user.state || {};
         const totalDep = Number(st.totalDeposit) || 0;
         const activePlansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
+        const isActiveMember = totalDep > 0 || activePlansCount > 0;
         const planNames = Array.isArray(st.activePlans) && st.activePlans.length
           ? st.activePlans.map(p => p.planName).join(", ")
-          : "Balance Deposit";
+          : (isActiveMember ? "Balance Deposit" : "No Deposit Yet");
+
+        const pillStyle = isActiveMember
+          ? ""
+          : "background:rgba(245,158,11,0.16);color:#f59e0b;";
+        const amountColor = isActiveMember ? "#10b981" : "#94a3b8";
 
         return `
           <div class="log-item" style="align-items:flex-start;">
@@ -2301,8 +2374,8 @@
               <div class="label-muted" style="font-size:0.74rem;margin-top:2px;">${level} • ${planNames} (${activePlansCount} active)</div>
             </div>
             <div style="text-align:right;">
-              <div style="font-weight:900;color:#10b981;">PKR ${totalDep.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-              <span class="status-pill">Active</span>
+              <div style="font-weight:900;color:${amountColor};">PKR ${totalDep.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              <span class="status-pill" style="${pillStyle}">${isActiveMember ? "Active" : "Inactive"}</span>
             </div>
           </div>
         `;
@@ -2436,7 +2509,7 @@
             const idx = list.findIndex(u => u.phone === phone);
             if (idx >= 0) list[idx] = acc;
             else list.unshift(acc);
-            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list));
+            try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch {}
           }
         }
         if (!acc && sbClient) {
@@ -2448,11 +2521,14 @@
 
         adminTwoStepUnlocked = false;
         resetWorkspaceForFreshSession();
-        localStorage.setItem(CURRENT_USER_KEY, acc.phone);
+        try { localStorage.setItem(CURRENT_USER_KEY, acc.phone); } catch {}
         loadUserStateIntoApp(acc);
         switchTab("home");
         document.getElementById("authGateOverlay").style.display = "none";
         showToast(`Logged in as ${acc.fullName}`);
+        if (sbClient) {
+          syncAllAccountsFromSupabase().catch(() => {});
+        }
       } finally {
         setTimeout(() => { loginBtnLock = false; }, 600);
       }
