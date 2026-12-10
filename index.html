@@ -1888,6 +1888,10 @@
         const error = res && res.error;
         if (error || !Array.isArray(data) || !data.length) return;
 
+        const curPhone = getCurrentUserPhone();
+        const overlayEl = document.getElementById("authGateOverlay");
+        const isLoggedInNow = Boolean(curPhone && overlayEl && overlayEl.style.display === "none");
+
         const localList = getRegisteredAccounts();
         const byPhone = new Map();
         localList.forEach(u => { if (u && u.phone) byPhone.set(u.phone, u); });
@@ -1901,26 +1905,18 @@
           const remoteTs = Date.parse(row.updated_at || remoteState.updatedAt || 0) || 0;
           const localTs = Date.parse(existingState.updatedAt || (existing && existing.updatedAt) || 0) || 0;
 
-          const useLocalState = existing && localTs > remoteTs + 1500;
+          const isCurrentActiveDeviceUser = isLoggedInNow && row.phone === curPhone;
+          const useLocalState = existing && (isCurrentActiveDeviceUser || localTs >= remoteTs);
           const chosenState = useLocalState ? existingState : remoteState;
-          const otherState = useLocalState ? remoteState : existingState;
-          const ownPhoto = (row.profile_photo || chosenState.profilePhoto || (existing && existing.profilePhoto) || "");
-          const chosenAdminPin = chosenState.adminPin || otherState.adminPin || (existing && existing.adminPin) || "";
+          const ownPhoto = (chosenState.profilePhoto || row.profile_photo || (existing && existing.profilePhoto) || "");
+          const chosenAdminPin = (row.phone === ADMIN_AUTHORIZED_PHONE)
+            ? (chosenState.adminPin || (existing && existing.adminPin) || "")
+            : "";
 
-          const mergedDeposits = mergeRequestLists(chosenState.deposits, otherState.deposits);
-          const mergedWithdrawals = mergeRequestLists(chosenState.withdrawals, otherState.withdrawals);
-          const mergedTransactions = mergeRequestLists(chosenState.transactions, otherState.transactions);
-          const mergedChallengeLogs = mergeRequestLists(chosenState.challengeLogs, otherState.challengeLogs);
-          const mergedActivePlans = normalizeActivePlansList(
-            (Array.isArray(chosenState.activePlans) && chosenState.activePlans.length)
-              ? chosenState.activePlans
-              : otherState.activePlans
-          );
-
-          const mergedObj = {
+          const normalizedObj = {
             fullName: useLocalState ? (existing.fullName || row.full_name || "Member") : (row.full_name || (existing && existing.fullName) || "Member"),
             phone: row.phone,
-            password: row.password || (existing && existing.password) || "",
+            password: useLocalState ? (existing.password || row.password || "") : (row.password || (existing && existing.password) || ""),
             referralCode: row.referral_code || (existing && existing.referralCode) || "",
             referredByCode: row.referred_by_code || (existing && existing.referredByCode) || null,
             profilePhoto: ownPhoto,
@@ -1928,23 +1924,23 @@
             createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
             isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
             state: {
-              balance: Math.max(Number(chosenState.balance) || 0, useLocalState ? 0 : (Number(otherState.balance) || 0)),
-              totalDeposit: Math.max(Number(chosenState.totalDeposit) || 0, Number(otherState.totalDeposit) || 0),
-              totalWithdraw: Math.max(Number(chosenState.totalWithdraw) || 0, Number(otherState.totalWithdraw) || 0),
-              planBonusEarned: Math.max(Number(chosenState.planBonusEarned) || 0, Number(otherState.planBonusEarned) || 0),
-              referralEarnings: Math.max(Number(chosenState.referralEarnings) || 0, Number(otherState.referralEarnings) || 0),
-              activePlans: mergedActivePlans,
-              deposits: mergedDeposits,
-              withdrawals: mergedWithdrawals,
-              transactions: mergedTransactions,
-              challengeLogs: mergedChallengeLogs,
+              balance: Number(chosenState.balance) || 0,
+              totalDeposit: Number(chosenState.totalDeposit) || 0,
+              totalWithdraw: Number(chosenState.totalWithdraw) || 0,
+              planBonusEarned: Number(chosenState.planBonusEarned) || 0,
+              referralEarnings: Number(chosenState.referralEarnings) || 0,
+              activePlans: normalizeActivePlansList(chosenState.activePlans),
+              deposits: Array.isArray(chosenState.deposits) ? chosenState.deposits : [],
+              withdrawals: Array.isArray(chosenState.withdrawals) ? chosenState.withdrawals : [],
+              transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
+              challengeLogs: Array.isArray(chosenState.challengeLogs) ? chosenState.challengeLogs : [],
               profilePhoto: ownPhoto,
               adminPin: chosenAdminPin,
               isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
               updatedAt: chosenState.updatedAt || row.updated_at || new Date().toISOString()
             }
           };
-          byPhone.set(row.phone, mergedObj);
+          byPhone.set(row.phone, normalizedObj);
         });
 
         const mergedList = Array.from(byPhone.values());
@@ -1952,11 +1948,13 @@
           localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedList));
         } catch {}
 
-        const curPhone = getCurrentUserPhone();
         const curAcc = mergedList.find(u => u.phone === curPhone);
-        const overlayEl = document.getElementById("authGateOverlay");
-        const isLoggedInNow = Boolean(curAcc && overlayEl && overlayEl.style.display === "none");
-        if (isLoggedInNow) {
+        if (isLoggedInNow && curAcc) {
+          if (curAcc.isBlocked) {
+            logoutAccount();
+            showToast("This account is blocked by Admin");
+            return;
+          }
           const st = curAcc.state || {};
           appState.balance = Number(st.balance) || 0;
           appState.totalDeposit = Number(st.totalDeposit) || 0;
@@ -1971,7 +1969,13 @@
           document.getElementById("balanceDisplay").innerHTML = `<span class="curr">PKR</span>${isMasked ? "••••••" : appState.balance.toFixed(2)}`;
           document.getElementById("totalDepositDisplay").textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
           document.getElementById("totalWithdrawDisplay").textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
-          renderGreetingAvatar(curAcc.fullName);
+          document.getElementById("challengeBonusMetric").textContent = `PKR${appState.planBonusEarned.toFixed(2)}`;
+          document.getElementById("referralEarningsMetric").textContent = `PKR${appState.referralEarnings.toFixed(2)}`;
+          document.getElementById("todayProgressMetric").textContent = `${appState.activePlans.length} / 16`;
+          document.getElementById("depositScreenBalance").textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
+          document.getElementById("withdrawScreenBalance").innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
+          refreshDomainReferralLinks(curAcc);
+          updateWelcomeName(curAcc.fullName);
           renderActivePlansSection();
           renderTeamActiveDepositors(curAcc);
         }
@@ -2037,10 +2041,16 @@
     let loginBtnLock = false;
 
     function getActiveBaseUrl() {
-      const origin = (window.location && window.location.origin && window.location.origin !== "null")
-        ? window.location.origin
-        : LIVE_APP_ORIGIN;
-      return origin.replace(/\/+$/, "");
+      try {
+        if (window.location && window.location.origin && window.location.origin !== "null" && /^https?:\/\//i.test(window.location.origin)) {
+          return window.location.origin.replace(/\/+$/, "");
+        }
+        if (window.location && window.location.hostname) {
+          const proto = window.location.protocol && window.location.protocol.startsWith("http") ? window.location.protocol : "https:";
+          return `${proto}//${window.location.hostname}`.replace(/\/+$/, "");
+        }
+      } catch {}
+      return LIVE_APP_ORIGIN.replace(/\/+$/, "");
     }
 
     function generateRandomReferralCode(fullName, phone) {
@@ -3146,7 +3156,49 @@
       showToast("24h fixed plan cycles processed");
     }
 
+    function ensureAccountDomainReady(userObj) {
+      if (!userObj || typeof userObj !== "object") return userObj;
+      userObj.state = userObj.state || {};
+      userObj.state.activePlans = normalizeActivePlansList(userObj.state.activePlans);
+      userObj.state.deposits = Array.isArray(userObj.state.deposits) ? userObj.state.deposits : [];
+      userObj.state.withdrawals = Array.isArray(userObj.state.withdrawals) ? userObj.state.withdrawals : [];
+      userObj.state.transactions = Array.isArray(userObj.state.transactions) ? userObj.state.transactions : [];
+      userObj.state.challengeLogs = Array.isArray(userObj.state.challengeLogs) ? userObj.state.challengeLogs : [];
+      userObj.state.balance = Number(userObj.state.balance) || 0;
+      userObj.state.totalDeposit = Number(userObj.state.totalDeposit) || 0;
+      userObj.state.totalWithdraw = Number(userObj.state.totalWithdraw) || 0;
+      userObj.state.planBonusEarned = Number(userObj.state.planBonusEarned) || 0;
+      userObj.state.referralEarnings = Number(userObj.state.referralEarnings) || 0;
+      if (!userObj.referralCode || !String(userObj.referralCode).trim()) {
+        userObj.referralCode = generateRandomReferralCode(userObj.fullName, userObj.phone);
+      }
+      try {
+        userObj.state.activeDomain = getActiveBaseUrl();
+      } catch {}
+      return userObj;
+    }
+
+    function refreshDomainReferralLinks(userObj) {
+      const cur = userObj || getCurrentUser();
+      const base = getActiveBaseUrl();
+      if (!cur) {
+        const fallbackUrl = `${base}/?ref=Member`;
+        const r1 = document.getElementById("referralUrlText");
+        const r2 = document.getElementById("teamReferralUrlText");
+        if (r1) r1.textContent = fallbackUrl;
+        if (r2) r2.textContent = fallbackUrl;
+        return;
+      }
+      const refCode = getOrCreateUserReferralCode(cur);
+      const refUrl = `${base}/?ref=${encodeURIComponent(refCode)}`;
+      const r1 = document.getElementById("referralUrlText");
+      const r2 = document.getElementById("teamReferralUrlText");
+      if (r1) r1.textContent = refUrl;
+      if (r2) r2.textContent = refUrl;
+    }
+
     function loadUserStateIntoApp(userObj) {
+      ensureAccountDomainReady(userObj);
       const st = userObj.state || {};
       appState.balance = Number(st.balance) || 0;
       appState.totalDeposit = Number(st.totalDeposit) || 0;
@@ -3164,11 +3216,7 @@
       document.getElementById("profileMetaPhone").textContent = userObj.phone;
       document.getElementById("profileDisplayName").textContent = userObj.fullName;
 
-      const refCode = getOrCreateUserReferralCode(userObj);
-      const refUrl = `${getActiveBaseUrl()}/?ref=${encodeURIComponent(refCode)}`;
-      document.getElementById("referralUrlText").textContent = refUrl;
-      document.getElementById("teamReferralUrlText").textContent = refUrl;
-
+      refreshDomainReferralLinks(userObj);
       refreshAdminVisibility(userObj);
       processPlanCycles();
       syncAllUIAndPersist();
@@ -3725,6 +3773,19 @@
     function logoutAccount() {
       closeDrawer();
       adminTwoStepUnlocked = false;
+      selectedAdminUserPhone = "";
+      resetWorkspaceForFreshSession();
+      appState.balance = 0;
+      appState.totalDeposit = 0;
+      appState.totalWithdraw = 0;
+      appState.planBonusEarned = 0;
+      appState.referralEarnings = 0;
+      appState.activePlans = [];
+      appState.deposits = [];
+      appState.withdrawals = [];
+      appState.transactions = [];
+      appState.challengeLogs = [];
+      refreshAdminVisibility(null);
       localStorage.removeItem(CURRENT_USER_KEY);
       renderGreetingAvatar("M");
       setAuthMode("login");
@@ -4024,6 +4085,32 @@
       showToast(`Profile updated for ${fullName}`);
     }
 
+    function changeAccountPassword() {
+      const curPass = (document.getElementById("currentPasswordInput")?.value || "").trim();
+      const newPass = (document.getElementById("newPasswordInput")?.value || "").trim();
+      const confPass = (document.getElementById("confirmNewPasswordInput")?.value || "").trim();
+      const phone = getCurrentUserPhone();
+      if (!phone) { showToast("Please login first"); return; }
+      if (!curPass || !newPass || !confPass) { showToast("Fill all password fields"); return; }
+      if (newPass.length < 4) { showToast("New password must be at least 4 characters"); return; }
+      if (newPass !== confPass) { showToast("New passwords do not match"); return; }
+
+      const accounts = getRegisteredAccounts();
+      const idx = accounts.findIndex(u => u.phone === phone);
+      if (idx < 0) { showToast("Account not found"); return; }
+      if (String(accounts[idx].password || "").trim() !== curPass) {
+        showToast("Current password is incorrect");
+        return;
+      }
+
+      accounts[idx].password = newPass;
+      saveRegisteredAccounts(accounts);
+      document.getElementById("currentPasswordInput").value = "";
+      document.getElementById("newPasswordInput").value = "";
+      document.getElementById("confirmNewPasswordInput").value = "";
+      showToast("Password updated successfully");
+    }
+
     let toastTimer;
     function showToast(msg) {
       const box = document.getElementById("toastBox");
@@ -4046,11 +4133,12 @@
       document.getElementById("authGateOverlay").style.display = "flex";
     } else {
       const currentAcc = getCurrentUser();
-      if (currentAcc) {
+      if (currentAcc && !currentAcc.isBlocked) {
         loadUserStateIntoApp(currentAcc);
         document.getElementById("authGateOverlay").style.display = "none";
       } else {
-        setAuthMode("signup");
+        localStorage.removeItem(CURRENT_USER_KEY);
+        setAuthMode("login");
         document.getElementById("authGateOverlay").style.display = "flex";
       }
     }
@@ -4067,8 +4155,10 @@
       renderActivePlansSection();
     }, 1000);
     setInterval(() => {
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA") return;
       syncAllAccountsFromSupabase();
-    }, 8000);
+    }, 20000);
   </script>
   <div id="depositProofLightboxModal" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(2,6,23,0.94);backdrop-filter:blur(8px);flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px;" onclick="closeDepositProofLightbox(event)">
     <div style="width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#f8fafc;">
