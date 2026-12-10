@@ -1363,14 +1363,14 @@
                 <svg class="ico ico-sm"><use href="#i-arrow-down"/></svg><span>Total deposit</span>
               </div>
               <div class="fin-val" id="totalDepositDisplay">PKR0.00</div>
-              <div class="pending-chip"><span>Pending</span><strong>PKR0.00</strong></div>
+              <div class="pending-chip"><span>Pending</span><strong id="pendingDepositOverview">PKR0.00</strong></div>
             </div>
             <div class="fin-card-red">
               <div style="font-size: 0.8rem; opacity: 0.92; display:flex; align-items:center; gap:5px;">
                 <svg class="ico ico-sm"><use href="#i-arrow-up"/></svg><span>Total withdraw</span>
               </div>
               <div class="fin-val" id="totalWithdrawDisplay">PKR0.00</div>
-              <div class="pending-chip"><span>Pending</span><strong>PKR0.00</strong></div>
+              <div class="pending-chip"><span>Pending</span><strong id="pendingWithdrawOverview">PKR0.00</strong></div>
             </div>
           </div>
         </div>
@@ -1736,6 +1736,15 @@
       { id: 16, name: "PLAN 16", investment: 420786, daily: 105280, total: 4737600, days: 45 }
     ];
 
+    function normalizePhoneKey(rawPhone) {
+      let digits = String(rawPhone || "").replace(/\D/g, "");
+      if (!digits) return "";
+      if (digits.startsWith("92") && digits.length >= 12) {
+        digits = "0" + digits.slice(2);
+      }
+      return digits;
+    }
+
     function resolveCanonicalPlan(planObj) {
       if (!planObj || typeof planObj !== "object") return null;
       const pid = Number(planObj.planId);
@@ -1844,25 +1853,79 @@
       return out;
     }
 
+    function mergeStateObjects(localState, remoteState) {
+      const l = (localState && typeof localState === "object") ? localState : {};
+      const r = (remoteState && typeof remoteState === "object") ? remoteState : {};
+      const lTs = Date.parse(l.updatedAt || 0) || 0;
+      const rTs = Date.parse(r.updatedAt || 0) || 0;
+      const newer = lTs >= rTs ? l : r;
+      const older = lTs >= rTs ? r : l;
+
+      const mergedDeposits = mergeRequestLists(newer.deposits, older.deposits);
+      const mergedWithdrawals = mergeRequestLists(newer.withdrawals, older.withdrawals);
+      const mergedTransactions = mergeRequestLists(newer.transactions, older.transactions);
+      const mergedChallengeLogs = mergeRequestLists(newer.challengeLogs, older.challengeLogs);
+      const mergedActivePlans = normalizeActivePlansList(mergeRequestLists(newer.activePlans, older.activePlans));
+
+      // Keep highest confirmed deposit/balance/referral figures when one side approved or credited
+      const approvedDepNewer = (Array.isArray(newer.deposits) ? newer.deposits : [])
+        .filter(d => d && String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat"))
+        .reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
+      const approvedDepOlder = (Array.isArray(older.deposits) ? older.deposits : [])
+        .filter(d => d && String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat"))
+        .reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
+
+      const bestTotalDeposit = Math.max(Number(newer.totalDeposit) || 0, Number(older.totalDeposit) || 0, approvedDepNewer, approvedDepOlder);
+      const bestBalance = Math.max(Number(newer.balance) || 0, Number(older.balance) || 0);
+      const bestTotalWithdraw = Math.max(Number(newer.totalWithdraw) || 0, Number(older.totalWithdraw) || 0);
+      const bestPlanBonus = Math.max(Number(newer.planBonusEarned) || 0, Number(older.planBonusEarned) || 0);
+      const bestRefEarnings = Math.max(Number(newer.referralEarnings) || 0, Number(older.referralEarnings) || 0);
+
+      return {
+        ...older,
+        ...newer,
+        balance: bestBalance,
+        totalDeposit: bestTotalDeposit,
+        totalWithdraw: bestTotalWithdraw,
+        planBonusEarned: bestPlanBonus,
+        referralEarnings: bestRefEarnings,
+        activePlans: mergedActivePlans,
+        deposits: mergedDeposits,
+        withdrawals: mergedWithdrawals,
+        transactions: mergedTransactions,
+        challengeLogs: mergedChallengeLogs,
+        updatedAt: new Date(Math.max(lTs, rTs, Date.now())).toISOString()
+      };
+    }
+
     async function syncAccountToSupabase(userObj) {
       if (!sbClient || !userObj || !userObj.phone) return;
       try {
+        const normPhone = normalizePhoneKey(userObj.phone) || userObj.phone;
         const refCodeVal = getOrCreateUserReferralCode(userObj);
         const rawPhoto = getCurrentUserAvatar(userObj) || null;
         const safePhoto = (typeof rawPhoto === "string" && rawPhoto.length > 350000) ? null : rawPhoto;
         const payload = {
-          phone: userObj.phone,
+          phone: normPhone,
           full_name: userObj.fullName,
           password: userObj.password,
           referral_code: refCodeVal,
           referred_by_code: userObj.referredByCode || null,
           profile_photo: safePhoto,
-          state_json: userObj.state || {},
+          state_json: {
+            ...(userObj.state || {}),
+            phone: normPhone,
+            referralCode: refCodeVal,
+            referredByCode: userObj.referredByCode || null,
+            profilePhoto: safePhoto,
+            adminPin: userObj.adminPin || (userObj.state && userObj.state.adminPin) || "",
+            isBlocked: Boolean(userObj.isBlocked || (userObj.state && userObj.state.isBlocked))
+          },
           updated_at: new Date().toISOString()
         };
         const res = await withTimeoutPromise(
           sbClient.from("portal_accounts").upsert(payload, { onConflict: "phone" }),
-          5000,
+          6000,
           { error: { message: "timeout" } }
         );
         if (res && res.error) {
@@ -1881,66 +1944,95 @@
             .from("portal_accounts")
             .select("*")
             .order("updated_at", { ascending: false }),
-          5000,
+          6000,
           { data: null, error: { message: "timeout" } }
         );
         const data = res && res.data;
         const error = res && res.error;
         if (error || !Array.isArray(data) || !data.length) return;
 
-        const curPhone = getCurrentUserPhone();
+        const curPhoneNorm = normalizePhoneKey(getCurrentUserPhone());
         const overlayEl = document.getElementById("authGateOverlay");
-        const isLoggedInNow = Boolean(curPhone && overlayEl && overlayEl.style.display === "none");
+        const isLoggedInNow = Boolean(curPhoneNorm && overlayEl && overlayEl.style.display === "none");
 
         const localList = getRegisteredAccounts();
         const byPhone = new Map();
-        localList.forEach(u => { if (u && u.phone) byPhone.set(u.phone, u); });
+        localList.forEach(u => {
+          const k = normalizePhoneKey(u && u.phone);
+          if (k) byPhone.set(k, { ...u, phone: k });
+        });
 
         data.forEach(row => {
-          if (!row || !row.phone) return;
-          const existing = byPhone.get(row.phone);
+          const phoneKey = normalizePhoneKey(row && row.phone);
+          if (!phoneKey) return;
+          const existing = byPhone.get(phoneKey);
           const remoteState = (row.state_json && typeof row.state_json === "object") ? row.state_json : {};
           const existingState = (existing && existing.state && typeof existing.state === "object") ? existing.state : {};
 
           const remoteTs = Date.parse(row.updated_at || remoteState.updatedAt || 0) || 0;
           const localTs = Date.parse(existingState.updatedAt || (existing && existing.updatedAt) || 0) || 0;
 
-          const isCurrentActiveDeviceUser = isLoggedInNow && row.phone === curPhone;
-          const useLocalState = existing && (isCurrentActiveDeviceUser || localTs >= remoteTs);
-          const chosenState = useLocalState ? existingState : remoteState;
-          const ownPhoto = (chosenState.profilePhoto || row.profile_photo || (existing && existing.profilePhoto) || "");
-          const chosenAdminPin = (row.phone === ADMIN_AUTHORIZED_PHONE)
-            ? (chosenState.adminPin || (existing && existing.adminPin) || "")
+          const mergedState = existing ? mergeStateObjects(existingState, remoteState) : {
+            ...remoteState,
+            balance: Number(remoteState.balance) || 0,
+            totalDeposit: Number(remoteState.totalDeposit) || 0,
+            totalWithdraw: Number(remoteState.totalWithdraw) || 0,
+            planBonusEarned: Number(remoteState.planBonusEarned) || 0,
+            referralEarnings: Number(remoteState.referralEarnings) || 0,
+            activePlans: normalizeActivePlansList(remoteState.activePlans),
+            deposits: Array.isArray(remoteState.deposits) ? remoteState.deposits : [],
+            withdrawals: Array.isArray(remoteState.withdrawals) ? remoteState.withdrawals : [],
+            transactions: Array.isArray(remoteState.transactions) ? remoteState.transactions : [],
+            challengeLogs: Array.isArray(remoteState.challengeLogs) ? remoteState.challengeLogs : [],
+            updatedAt: remoteState.updatedAt || row.updated_at || new Date().toISOString()
+          };
+
+          const preferRemoteName = remoteTs > localTs && row.full_name;
+          const chosenName = preferRemoteName
+            ? row.full_name
+            : ((existing && existing.fullName) || row.full_name || "Member");
+          const chosenPass = remoteTs > localTs && row.password
+            ? row.password
+            : ((existing && existing.password) || row.password || "");
+          const ownPhoto = (mergedState.profilePhoto || row.profile_photo || (existing && existing.profilePhoto) || "");
+          const chosenAdminPin = (phoneKey === normalizePhoneKey(ADMIN_AUTHORIZED_PHONE))
+            ? (mergedState.adminPin || (existing && existing.adminPin) || "")
             : "";
+          const chosenRefCode = row.referral_code || (existing && existing.referralCode) || mergedState.referralCode || "";
+          const chosenReferredBy = row.referred_by_code || (existing && existing.referredByCode) || mergedState.referredByCode || null;
+          const chosenBlocked = typeof mergedState.isBlocked === "boolean"
+            ? mergedState.isBlocked
+            : Boolean(existing && existing.isBlocked);
 
           const normalizedObj = {
-            fullName: useLocalState ? (existing.fullName || row.full_name || "Member") : (row.full_name || (existing && existing.fullName) || "Member"),
-            phone: row.phone,
-            password: useLocalState ? (existing.password || row.password || "") : (row.password || (existing && existing.password) || ""),
-            referralCode: row.referral_code || (existing && existing.referralCode) || "",
-            referredByCode: row.referred_by_code || (existing && existing.referredByCode) || null,
+            fullName: chosenName,
+            phone: phoneKey,
+            password: chosenPass,
+            referralCode: chosenRefCode,
+            referredByCode: chosenReferredBy,
             profilePhoto: ownPhoto,
             adminPin: chosenAdminPin,
             createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
-            isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
+            isBlocked: chosenBlocked,
             state: {
-              balance: Number(chosenState.balance) || 0,
-              totalDeposit: Number(chosenState.totalDeposit) || 0,
-              totalWithdraw: Number(chosenState.totalWithdraw) || 0,
-              planBonusEarned: Number(chosenState.planBonusEarned) || 0,
-              referralEarnings: Number(chosenState.referralEarnings) || 0,
-              activePlans: normalizeActivePlansList(chosenState.activePlans),
-              deposits: Array.isArray(chosenState.deposits) ? chosenState.deposits : [],
-              withdrawals: Array.isArray(chosenState.withdrawals) ? chosenState.withdrawals : [],
-              transactions: Array.isArray(chosenState.transactions) ? chosenState.transactions : [],
-              challengeLogs: Array.isArray(chosenState.challengeLogs) ? chosenState.challengeLogs : [],
+              ...mergedState,
+              balance: Number(mergedState.balance) || 0,
+              totalDeposit: Number(mergedState.totalDeposit) || 0,
+              totalWithdraw: Number(mergedState.totalWithdraw) || 0,
+              planBonusEarned: Number(mergedState.planBonusEarned) || 0,
+              referralEarnings: Number(mergedState.referralEarnings) || 0,
+              activePlans: normalizeActivePlansList(mergedState.activePlans),
+              deposits: Array.isArray(mergedState.deposits) ? mergedState.deposits : [],
+              withdrawals: Array.isArray(mergedState.withdrawals) ? mergedState.withdrawals : [],
+              transactions: Array.isArray(mergedState.transactions) ? mergedState.transactions : [],
+              challengeLogs: Array.isArray(mergedState.challengeLogs) ? mergedState.challengeLogs : [],
               profilePhoto: ownPhoto,
               adminPin: chosenAdminPin,
-              isBlocked: typeof chosenState.isBlocked === "boolean" ? chosenState.isBlocked : Boolean(existing && existing.isBlocked),
-              updatedAt: chosenState.updatedAt || row.updated_at || new Date().toISOString()
+              isBlocked: chosenBlocked,
+              updatedAt: mergedState.updatedAt || row.updated_at || new Date().toISOString()
             }
           };
-          byPhone.set(row.phone, normalizedObj);
+          byPhone.set(phoneKey, normalizedObj);
         });
 
         const mergedList = Array.from(byPhone.values());
@@ -1948,7 +2040,7 @@
           localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedList));
         } catch {}
 
-        const curAcc = mergedList.find(u => u.phone === curPhone);
+        const curAcc = mergedList.find(u => normalizePhoneKey(u.phone) === curPhoneNorm);
         if (isLoggedInNow && curAcc) {
           if (curAcc.isBlocked) {
             logoutAccount();
@@ -1966,14 +2058,7 @@
           appState.withdrawals = Array.isArray(st.withdrawals) ? st.withdrawals : [];
           appState.transactions = Array.isArray(st.transactions) ? st.transactions : [];
           appState.challengeLogs = Array.isArray(st.challengeLogs) ? st.challengeLogs : [];
-          document.getElementById("balanceDisplay").innerHTML = `<span class="curr">PKR</span>${isMasked ? "••••••" : appState.balance.toFixed(2)}`;
-          document.getElementById("totalDepositDisplay").textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
-          document.getElementById("totalWithdrawDisplay").textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
-          document.getElementById("challengeBonusMetric").textContent = `PKR${appState.planBonusEarned.toFixed(2)}`;
-          document.getElementById("referralEarningsMetric").textContent = `PKR${appState.referralEarnings.toFixed(2)}`;
-          document.getElementById("todayProgressMetric").textContent = `${appState.activePlans.length} / 16`;
-          document.getElementById("depositScreenBalance").textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
-          document.getElementById("withdrawScreenBalance").innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
+          updateOverviewFinancialsUI();
           refreshDomainReferralLinks(curAcc);
           updateWelcomeName(curAcc.fullName);
           renderActivePlansSection();
@@ -1990,15 +2075,16 @@
     }
 
     async function fetchAccountFromSupabase(phone) {
-      if (!sbClient || !phone) return null;
+      const pKey = normalizePhoneKey(phone);
+      if (!sbClient || !pKey) return null;
       try {
         const res = await withTimeoutPromise(
           sbClient
             .from("portal_accounts")
             .select("*")
-            .eq("phone", phone)
+            .eq("phone", pKey)
             .maybeSingle(),
-          4000,
+          5000,
           { data: null, error: { message: "timeout" } }
         );
         const data = res && res.data;
@@ -2006,12 +2092,13 @@
         if (error || !data) return null;
         return {
           fullName: data.full_name,
-          phone: data.phone,
+          phone: normalizePhoneKey(data.phone) || data.phone,
           password: data.password,
           referralCode: data.referral_code || "",
           referredByCode: data.referred_by_code || null,
           profilePhoto: data.profile_photo || (data.state_json && data.state_json.profilePhoto) || "",
           adminPin: (data.state_json && data.state_json.adminPin) || "",
+          isBlocked: Boolean(data.state_json && data.state_json.isBlocked),
           state: data.state_json || {}
         };
       } catch (err) {
@@ -2055,7 +2142,7 @@
 
     function generateRandomReferralCode(fullName, phone) {
       const cleanName = (fullName || "USR").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 4) || "USR";
-      const phoneTail = (phone || "").replace(/\D/g, "").slice(-3).padStart(3, "0");
+      const phoneTail = (normalizePhoneKey(phone) || "").slice(-3).padStart(3, "0");
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let randPart = "";
       for (let i = 0; i < 4; i++) {
@@ -2072,23 +2159,29 @@
       const generated = generateRandomReferralCode(userObj.fullName, userObj.phone);
       userObj.referralCode = generated;
       const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u.phone === userObj.phone);
+      const pKey = normalizePhoneKey(userObj.phone);
+      const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === pKey);
       if (idx >= 0) {
         accounts[idx].referralCode = generated;
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+        try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); } catch {}
         syncAccountToSupabase(accounts[idx]);
       }
       return generated;
     }
 
     function getRegisteredAccounts() {
-      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]"); } catch { return []; }
+      try {
+        const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
     }
 
     function saveRegisteredAccounts(list) {
       const nowIso = new Date().toISOString();
       const stamped = (Array.isArray(list) ? list : []).map(u => {
         if (!u) return u;
+        const pKey = normalizePhoneKey(u.phone) || u.phone;
+        u.phone = pKey;
         u.state = u.state || {};
         u.state.updatedAt = nowIso;
         u.updatedAt = nowIso;
@@ -2105,7 +2198,7 @@
           }
           return copy;
         });
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(lightStamped));
+        try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(lightStamped)); } catch {}
       }
       stamped.forEach(acc => {
         if (acc && acc.phone) {
@@ -2115,19 +2208,20 @@
     }
 
     function getCurrentUserPhone() {
-      return localStorage.getItem(CURRENT_USER_KEY) || "";
+      return normalizePhoneKey(localStorage.getItem(CURRENT_USER_KEY) || "");
     }
 
     function getCurrentUser() {
       const phone = getCurrentUserPhone();
       if (!phone) return null;
-      return getRegisteredAccounts().find(u => u.phone === phone) || null;
+      return getRegisteredAccounts().find(u => normalizePhoneKey(u.phone) === phone) || null;
     }
 
     function getCurrentUserAvatar(userObj) {
       if (!userObj || !userObj.phone) return "";
+      const pKey = normalizePhoneKey(userObj.phone);
       const accounts = getRegisteredAccounts();
-      const freshAcc = accounts.find(u => u.phone === userObj.phone) || userObj;
+      const freshAcc = accounts.find(u => normalizePhoneKey(u.phone) === pKey) || userObj;
       if (typeof freshAcc.profilePhoto === "string" && freshAcc.profilePhoto.trim()) {
         return freshAcc.profilePhoto.trim();
       }
@@ -2138,7 +2232,8 @@
     }
 
     function getSavedAdminPin() {
-      const acc = getRegisteredAccounts().find(u => u && u.phone === ADMIN_AUTHORIZED_PHONE);
+      const adminKey = normalizePhoneKey(ADMIN_AUTHORIZED_PHONE);
+      const acc = getRegisteredAccounts().find(u => u && normalizePhoneKey(u.phone) === adminKey);
       if (!acc) return "";
       const directPin = typeof acc.adminPin === "string" ? acc.adminPin.trim() : "";
       const statePin = (acc.state && typeof acc.state.adminPin === "string") ? acc.state.adminPin.trim() : "";
@@ -2146,8 +2241,9 @@
     }
 
     function setSavedAdminPin(newPin) {
+      const adminKey = normalizePhoneKey(ADMIN_AUTHORIZED_PHONE);
       const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u && u.phone === ADMIN_AUTHORIZED_PHONE);
+      const idx = accounts.findIndex(u => u && normalizePhoneKey(u.phone) === adminKey);
       if (idx < 0) return false;
       const cleanPin = String(newPin || "").trim();
       accounts[idx].adminPin = cleanPin;
@@ -2277,14 +2373,14 @@
       if (amt <= 0 || !Array.isArray(accounts) || depositorIdx < 0 || !accounts[depositorIdx]) return;
 
       const depositor = accounts[depositorIdx];
-      const l1Code = (depositor.referredByCode || "").trim();
-      if (!l1Code) return;
+      const l1Code = String(depositor.referredByCode || "").trim().toUpperCase();
+      if (!l1Code || l1Code === "DIRECT") return;
 
       const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const l1Commission = Number((amt * 0.10).toFixed(2));
       const l2Commission = Number((amt * 0.01).toFixed(2));
 
-      const l1Idx = accounts.findIndex(u => String(u.referralCode || "").trim() === l1Code);
+      const l1Idx = accounts.findIndex(u => String(u.referralCode || "").trim().toUpperCase() === l1Code);
       if (l1Idx >= 0 && l1Idx !== depositorIdx && l1Commission > 0) {
         const l1User = accounts[l1Idx];
         if (hasActivePlanForUser(l1User)) {
@@ -2293,6 +2389,7 @@
           l1User.state.referralEarnings = (Number(l1User.state.referralEarnings) || 0) + l1Commission;
           l1User.state.transactions = Array.isArray(l1User.state.transactions) ? l1User.state.transactions : [];
           l1User.state.transactions.unshift({
+            id: "ref_l1_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
             title: `Level 1 (10%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
             amount: l1Commission,
             status: "Credited",
@@ -2301,9 +2398,9 @@
           accounts[l1Idx] = l1User;
         }
 
-        const l2Code = (l1User.referredByCode || "").trim();
-        if (l2Code) {
-          const l2Idx = accounts.findIndex(u => String(u.referralCode || "").trim() === l2Code);
+        const l2Code = String(l1User.referredByCode || "").trim().toUpperCase();
+        if (l2Code && l2Code !== "DIRECT") {
+          const l2Idx = accounts.findIndex(u => String(u.referralCode || "").trim().toUpperCase() === l2Code);
           if (l2Idx >= 0 && l2Idx !== depositorIdx && l2Idx !== l1Idx && l2Commission > 0) {
             const l2User = accounts[l2Idx];
             if (hasActivePlanForUser(l2User)) {
@@ -2312,6 +2409,7 @@
               l2User.state.referralEarnings = (Number(l2User.state.referralEarnings) || 0) + l2Commission;
               l2User.state.transactions = Array.isArray(l2User.state.transactions) ? l2User.state.transactions : [];
               l2User.state.transactions.unshift({
+                id: "ref_l2_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
                 title: `Level 2 (1%) Commission from ${depositor.fullName} (${sourceLabel || "Deposit"})`,
                 amount: l2Commission,
                 status: "Credited",
@@ -2336,12 +2434,12 @@
         return;
       }
 
-      const myCode = getOrCreateUserReferralCode(cur);
+      const myCode = String(getOrCreateUserReferralCode(cur) || "").trim().toUpperCase();
       const accounts = getRegisteredAccounts();
 
-      const level1Users = accounts.filter(u => String(u.referredByCode || "").trim() === myCode);
-      const level1Codes = new Set(level1Users.map(u => String(u.referralCode || "").trim()).filter(Boolean));
-      const level2Users = accounts.filter(u => level1Codes.has(String(u.referredByCode || "").trim()));
+      const level1Users = accounts.filter(u => String(u.referredByCode || "").trim().toUpperCase() === myCode);
+      const level1Codes = new Set(level1Users.map(u => String(u.referralCode || "").trim().toUpperCase()).filter(Boolean));
+      const level2Users = accounts.filter(u => level1Codes.has(String(u.referredByCode || "").trim().toUpperCase()));
 
       const teamRows = [];
       level1Users.forEach(u => teamRows.push({ user: u, level: "Level 1 (10%)" }));
@@ -2454,7 +2552,8 @@
     function handleSignupSubmit() {
       if (signupBtnLock) return;
       const fullName = (document.getElementById("signupFullName")?.value || "").trim();
-      const phone = (document.getElementById("signupPhone")?.value || "").trim();
+      const phoneRaw = (document.getElementById("signupPhone")?.value || "").trim();
+      const phone = normalizePhoneKey(phoneRaw);
       const password = (document.getElementById("signupPassword")?.value || "").trim();
       const confirmPassword = (document.getElementById("signupConfirmPassword")?.value || "").trim();
       const lockedRefCode = getLockedReferralCodeFromUrl() || null;
@@ -2467,21 +2566,28 @@
       signupBtnLock = true;
       try {
         const accounts = getRegisteredAccounts();
-        const existingIdx = accounts.findIndex(u => u.phone === phone);
+        const existingIdx = accounts.findIndex(u => normalizePhoneKey(u.phone) === phone);
+        const existingAcc = existingIdx >= 0 ? accounts[existingIdx] : null;
+        if (existingAcc && existingAcc.isBlocked) {
+          showToast("This account is blocked by Admin");
+          return;
+        }
         const freshState = {
           balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
-          activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: "", adminPin: ""
+          activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: "", adminPin: "",
+          referredByCode: existingAcc?.referredByCode || lockedRefCode,
+          updatedAt: new Date().toISOString()
         };
-        const uniqueRefCode = generateRandomReferralCode(fullName, phone);
+        const uniqueRefCode = existingAcc?.referralCode || generateRandomReferralCode(fullName, phone);
         const userObj = {
           fullName,
           phone,
           password,
           referralCode: uniqueRefCode,
-          referredByCode: lockedRefCode,
+          referredByCode: existingAcc?.referredByCode || lockedRefCode,
           profilePhoto: "",
           adminPin: "",
-          createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt : new Date().toISOString(),
+          createdAt: existingAcc?.createdAt || new Date().toISOString(),
           state: freshState
         };
 
@@ -2503,20 +2609,21 @@
 
     async function handleLoginSubmit() {
       if (loginBtnLock) return;
-      const phone = (document.getElementById("loginPhone")?.value || "").trim();
+      const phoneRaw = (document.getElementById("loginPhone")?.value || "").trim();
+      const phone = normalizePhoneKey(phoneRaw);
       const password = (document.getElementById("loginPassword")?.value || "").trim();
       if (!phone || !/^0\d{9,11}$/.test(phone)) { showToast("Enter valid phone number (03XXXXXXXXX)"); return; }
       if (!password) { showToast("Please enter password"); return; }
 
       loginBtnLock = true;
       try {
-        let acc = getRegisteredAccounts().find(u => u.phone === phone && String(u.password || "").trim() === password);
+        let acc = getRegisteredAccounts().find(u => normalizePhoneKey(u.phone) === phone && String(u.password || "").trim() === password);
         if (!acc && sbClient) {
           const remoteAcc = await fetchAccountFromSupabase(phone);
           if (remoteAcc && String(remoteAcc.password || "").trim() === password) {
             acc = remoteAcc;
             const list = getRegisteredAccounts();
-            const idx = list.findIndex(u => u.phone === phone);
+            const idx = list.findIndex(u => normalizePhoneKey(u.phone) === phone);
             if (idx >= 0) list[idx] = acc;
             else list.unshift(acc);
             try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list)); } catch {}
@@ -2524,14 +2631,14 @@
         }
         if (!acc && sbClient) {
           await syncAllAccountsFromSupabase();
-          acc = getRegisteredAccounts().find(u => u.phone === phone && String(u.password || "").trim() === password);
+          acc = getRegisteredAccounts().find(u => normalizePhoneKey(u.phone) === phone && String(u.password || "").trim() === password);
         }
         if (!acc) { showToast("Account not found or password incorrect"); return; }
         if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
 
         adminTwoStepUnlocked = false;
         resetWorkspaceForFreshSession();
-        try { localStorage.setItem(CURRENT_USER_KEY, acc.phone); } catch {}
+        try { localStorage.setItem(CURRENT_USER_KEY, phone); } catch {}
         loadUserStateIntoApp(acc);
         switchTab("home");
         document.getElementById("authGateOverlay").style.display = "none";
@@ -2653,7 +2760,7 @@
 
     function isAdminAccountLoggedIn() {
       const cur = getCurrentUser();
-      return Boolean(cur && cur.phone === ADMIN_AUTHORIZED_PHONE);
+      return Boolean(cur && normalizePhoneKey(cur.phone) === normalizePhoneKey(ADMIN_AUTHORIZED_PHONE));
     }
 
     function openAdminFromDrawer() {
@@ -2674,7 +2781,7 @@
     }
 
     function refreshAdminVisibility(userObj) {
-      const isAuthorized = Boolean(userObj && userObj.phone === ADMIN_AUTHORIZED_PHONE);
+      const isAuthorized = Boolean(userObj && normalizePhoneKey(userObj.phone) === normalizePhoneKey(ADMIN_AUTHORIZED_PHONE));
       const drawerSec = document.getElementById("drawerAdminSection");
       const pinCard = document.getElementById("adminPersonalPinCard");
       if (drawerSec) drawerSec.style.display = isAuthorized ? "block" : "none";
@@ -2859,7 +2966,7 @@
         if (adminMemberFilter === "blocked" && !isBlocked) return false;
 
         if (adminMemberSearch) {
-          const hay = `${u.fullName || ""} ${u.phone || ""}`.toLowerCase();
+          const hay = `${u.fullName || ""} ${u.phone || ""} ${u.referralCode || ""}`.toLowerCase();
           if (!hay.includes(adminMemberSearch)) return false;
         }
         return true;
@@ -2870,7 +2977,7 @@
 
       let htmlOut = `
         <div style="border-radius:20px;padding:16px;border:1px solid rgba(148,163,184,0.16);background:rgba(13,22,46,0.92);display:flex;flex-direction:column;gap:12px;">
-          <input class="input-box" type="text" value="${adminMemberSearch.replace(/"/g, "&quot;")}" oninput="onAdminMemberSearch(this.value)" placeholder="Search name or phone number" style="padding:12px 14px;border-radius:14px;" />
+          <input class="input-box" type="text" value="${adminMemberSearch.replace(/"/g, "&quot;")}" oninput="onAdminMemberSearch(this.value)" placeholder="Search name, phone or ref code" style="padding:12px 14px;border-radius:14px;" />
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             <button type="button" style="${pillStyle(adminMemberFilter === "all")}" onclick="setAdminMemberFilter('all')">All</button>
             <button type="button" style="${pillStyle(adminMemberFilter === "active")}" onclick="setAdminMemberFilter('active')">Active</button>
@@ -2891,7 +2998,7 @@
           const plansCount = Array.isArray(st.activePlans) ? st.activePlans.length : 0;
           const joinedDate = u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-CA") : "—";
           const isBlocked = Boolean(u.isBlocked);
-          const isSelfAdmin = u.phone === ADMIN_AUTHORIZED_PHONE;
+          const isSelfAdmin = normalizePhoneKey(u.phone) === normalizePhoneKey(ADMIN_AUTHORIZED_PHONE);
           const hasDeposit = dep > 0 || plansCount > 0;
           const isExpanded = selectedAdminUserPhone === u.phone;
           const initial = (u.fullName || "U").trim().charAt(0).toUpperCase() || "U";
@@ -2907,7 +3014,7 @@
                   <div style="width:42px;height:42px;border-radius:50%;background:#3b82f6;color:#fff;font-weight:900;font-size:0.95rem;display:grid;place-items:center;flex-shrink:0;">${initial}</div>
                   <div style="min-width:0;">
                     <div style="font-weight:800;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.fullName}</div>
-                    <div style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.phone} • joined ${joinedDate}</div>
+                    <div style="font-size:0.78rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.phone} • Ref: ${u.referralCode || "—"} • joined ${joinedDate}</div>
                   </div>
                 </div>
                 <span style="font-size:0.7rem;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:0.4px;flex-shrink:0;${badgeStyle}">${badgeLabel}</span>
@@ -2916,6 +3023,8 @@
                 <div style="padding:12px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);font-size:0.8rem;display:flex;flex-direction:column;gap:4px;">
                   <div><strong>Name:</strong> ${u.fullName}</div>
                   <div><strong>Number:</strong> ${u.phone}</div>
+                  <div><strong>Referral Code:</strong> ${u.referralCode || "—"}</div>
+                  <div><strong>Referred By:</strong> ${u.referredByCode || "DIRECT"}</div>
                   <div><strong>Joined:</strong> ${joinedDate}</div>
                   <div><strong>Deposit Status:</strong> ${hasDeposit ? "Deposited" : "No Deposit"}</div>
                   <div><strong>Balance:</strong> PKR ${bal.toLocaleString()}</div>
@@ -2960,7 +3069,7 @@
           const stLower = String(d.status || "").toLowerCase();
           const pillStyle = stLower.includes("reject")
             ? "background:rgba(239,68,68,0.2);color:#f87171;"
-            : (stLower.includes("approv") ? "background:rgba(16,185,129,0.2);color:#34d399;" : "");
+            : (stLower.includes("approv") || stLower.includes("activat") ? "background:rgba(16,185,129,0.2);color:#34d399;" : "");
           const row = document.createElement("div");
           row.className = "log-item";
           row.style.cssText = "flex-direction:column;align-items:stretch;gap:8px;padding:14px;border-radius:18px;";
@@ -3003,16 +3112,15 @@
       return plansList.find(p => Number(p.investment) === Number(amt)) || null;
     }
 
-    function adminApproveUserDeposit(uIdx, dIdx) {
-      const accounts = getRegisteredAccounts();
+    function applyDepositApprovalToUser(accounts, uIdx, targetDeposit) {
       const u = accounts[uIdx];
-      if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
-      const target = u.state.deposits[dIdx];
-      target.status = "Approved by Admin";
-      const amt = Number(target.amount) || 0;
+      if (!u) return;
+      u.state = u.state || {};
+      const amt = Number(targetDeposit.amount) || 0;
+      targetDeposit.status = "Approved by Admin";
       u.state.totalDeposit = (Number(u.state.totalDeposit) || 0) + amt;
 
-      const matchedPlan = matchPlanExact(target.title, amt);
+      const matchedPlan = matchPlanExact(targetDeposit.title, amt);
       if (matchedPlan) {
         const now = Date.now();
         u.state.activePlans = normalizeActivePlansList(u.state.activePlans);
@@ -3029,32 +3137,71 @@
           lastPayoutAt: now,
           status: "Active"
         });
+      }
+      u.state.balance = (Number(u.state.balance) || 0) + amt;
+
+      u.state.transactions = Array.isArray(u.state.transactions) ? u.state.transactions : [];
+      const txIdx = u.state.transactions.findIndex(t =>
+        t && (
+          (targetDeposit.id && t.id === targetDeposit.id) ||
+          (t.title === targetDeposit.title && Number(t.amount) === amt && String(t.status || "").toLowerCase().includes("pending"))
+        )
+      );
+      if (txIdx >= 0) {
+        u.state.transactions[txIdx] = { ...u.state.transactions[txIdx], status: "Approved by Admin" };
       } else {
-        u.state.balance = (Number(u.state.balance) || 0) + amt;
+        u.state.transactions.unshift({
+          id: targetDeposit.id || ("tx_dep_" + Date.now()),
+          title: targetDeposit.title || `Deposit PKR ${amt}`,
+          amount: amt,
+          status: "Approved by Admin",
+          time: targetDeposit.time || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
       }
 
       distributeReferralCommissionsOnDeposit(accounts, uIdx, amt, matchedPlan ? matchedPlan.name : "Deposit");
-
       accounts[uIdx] = u;
+      return matchedPlan;
+    }
+
+    function adminApproveUserDeposit(uIdx, dIdx) {
+      const accounts = getRegisteredAccounts();
+      const u = accounts[uIdx];
+      if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
+      const target = u.state.deposits[dIdx];
+      const matchedPlan = applyDepositApprovalToUser(accounts, uIdx, target);
       saveRegisteredAccounts(accounts);
-      const refreshedCurrent = accounts.find(acc => acc.phone === getCurrentUserPhone());
+
+      const curPhone = getCurrentUserPhone();
+      const refreshedCurrent = accounts.find(acc => normalizePhoneKey(acc.phone) === curPhone);
       if (refreshedCurrent) {
         loadUserStateIntoApp(refreshedCurrent);
       } else {
         renderTeamActiveDepositors();
       }
       renderAdminWorkspace();
-      showToast(`Deposit approved & L1/L2 commissions credited for ${u.fullName}`);
+      showToast(matchedPlan
+        ? `${matchedPlan.name} Activated & PKR ${Number(target.amount || 0).toLocaleString()} added for ${u.fullName}`
+        : `Deposit PKR ${Number(target.amount || 0).toLocaleString()} approved for ${u.fullName}`);
     }
 
     function adminRejectUserDeposit(uIdx, dIdx) {
       const accounts = getRegisteredAccounts();
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
-      u.state.deposits[dIdx].status = "Rejected";
+      const target = u.state.deposits[dIdx];
+      target.status = "Rejected";
+      if (Array.isArray(u.state.transactions)) {
+        u.state.transactions = u.state.transactions.map(t => {
+          if (t && ((target.id && t.id === target.id) || (t.title === target.title && String(t.status || "").toLowerCase().includes("pending")))) {
+            return { ...t, status: "Rejected" };
+          }
+          return t;
+        });
+      }
       accounts[uIdx] = u;
       saveRegisteredAccounts(accounts);
-      if (u.phone === getCurrentUserPhone()) {
+      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) {
         loadUserStateIntoApp(u);
       }
       renderAdminWorkspace();
@@ -3110,9 +3257,17 @@
       const target = u.state.withdrawals[wIdx];
       target.status = "Approved by Admin";
       u.state.totalWithdraw = (Number(u.state.totalWithdraw) || 0) + (Number(target.amount) || 0);
+      if (Array.isArray(u.state.transactions)) {
+        u.state.transactions = u.state.transactions.map(t => {
+          if (t && ((target.id && t.id === target.id) || (t.title === target.title && Number(t.amount) === Number(target.amount) && String(t.status || "").toLowerCase().includes("pending")))) {
+            return { ...t, status: "Approved by Admin" };
+          }
+          return t;
+        });
+      }
       accounts[uIdx] = u;
       saveRegisteredAccounts(accounts);
-      if (u.phone === getCurrentUserPhone()) {
+      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) {
         loadUserStateIntoApp(u);
       }
       renderAdminWorkspace();
@@ -3124,10 +3279,13 @@
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
       const wdItem = u.state.withdrawals[wIdx];
+      if (String(wdItem.status || "").toLowerCase().includes("pending")) {
+        u.state.balance = (Number(u.state.balance) || 0) + (Number(wdItem.amount) || 0);
+      }
       wdItem.status = "Rejected";
       if (Array.isArray(u.state.transactions)) {
         u.state.transactions = u.state.transactions.map(t => {
-          if (t && t.title === wdItem.title && String(t.amount) === String(wdItem.amount) && String(t.status || "").toLowerCase().includes("pending")) {
+          if (t && ((wdItem.id && t.id === wdItem.id) || (t.title === wdItem.title && String(t.amount) === String(wdItem.amount) && String(t.status || "").toLowerCase().includes("pending")))) {
             return { ...t, status: "Rejected" };
           }
           return t;
@@ -3135,11 +3293,11 @@
       }
       accounts[uIdx] = u;
       saveRegisteredAccounts(accounts);
-      if (u.phone === getCurrentUserPhone()) {
+      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) {
         loadUserStateIntoApp(u);
       }
       renderAdminWorkspace();
-      showToast(`Withdrawal rejected for ${u.fullName}`);
+      showToast(`Withdrawal rejected & balance refunded for ${u.fullName}`);
     }
 
     async function runDuePlanCyclesFromUI() {
@@ -3158,6 +3316,7 @@
 
     function ensureAccountDomainReady(userObj) {
       if (!userObj || typeof userObj !== "object") return userObj;
+      userObj.phone = normalizePhoneKey(userObj.phone) || userObj.phone;
       userObj.state = userObj.state || {};
       userObj.state.activePlans = normalizeActivePlansList(userObj.state.activePlans);
       userObj.state.deposits = Array.isArray(userObj.state.deposits) ? userObj.state.deposits : [];
@@ -3197,6 +3356,28 @@
       if (r2) r2.textContent = refUrl;
     }
 
+    function updateOverviewFinancialsUI() {
+      const pendingDepSum = (appState.deposits || [])
+        .filter(d => d && String(d.status || "").toLowerCase().includes("pending"))
+        .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+      const pendingWdSum = (appState.withdrawals || [])
+        .filter(w => w && String(w.status || "").toLowerCase().includes("pending"))
+        .reduce((s, w) => s + (Number(w.amount) || 0), 0);
+
+      document.getElementById("balanceDisplay").innerHTML = `<span class="curr">PKR</span>${isMasked ? "••••••" : appState.balance.toFixed(2)}`;
+      document.getElementById("totalDepositDisplay").textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
+      document.getElementById("totalWithdrawDisplay").textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
+      const pDepEl = document.getElementById("pendingDepositOverview");
+      const pWdEl = document.getElementById("pendingWithdrawOverview");
+      if (pDepEl) pDepEl.textContent = `PKR${pendingDepSum.toFixed(2)}`;
+      if (pWdEl) pWdEl.textContent = `PKR${pendingWdSum.toFixed(2)}`;
+      document.getElementById("challengeBonusMetric").textContent = `PKR${appState.planBonusEarned.toFixed(2)}`;
+      document.getElementById("referralEarningsMetric").textContent = `PKR${appState.referralEarnings.toFixed(2)}`;
+      document.getElementById("todayProgressMetric").textContent = `${appState.activePlans.length} / 16`;
+      document.getElementById("depositScreenBalance").textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
+      document.getElementById("withdrawScreenBalance").innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
+    }
+
     function loadUserStateIntoApp(userObj) {
       ensureAccountDomainReady(userObj);
       const st = userObj.state || {};
@@ -3227,7 +3408,7 @@
       const phone = getCurrentUserPhone();
       if (phone) {
         const accounts = getRegisteredAccounts();
-        const idx = accounts.findIndex(u => u.phone === phone);
+        const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === phone);
         if (idx >= 0) {
           if (!accounts[idx].referralCode) {
             accounts[idx].referralCode = generateRandomReferralCode(accounts[idx].fullName, accounts[idx].phone);
@@ -3239,6 +3420,7 @@
           accounts[idx].profilePhoto = userPhoto;
           accounts[idx].adminPin = userAdminPin;
           accounts[idx].state = {
+            ...(accounts[idx].state || {}),
             balance: appState.balance,
             totalDeposit: appState.totalDeposit,
             totalWithdraw: appState.totalWithdraw,
@@ -3256,14 +3438,7 @@
         }
       }
 
-      document.getElementById("balanceDisplay").innerHTML = `<span class="curr">PKR</span>${isMasked ? "••••••" : appState.balance.toFixed(2)}`;
-      document.getElementById("totalDepositDisplay").textContent = `PKR${appState.totalDeposit.toFixed(2)}`;
-      document.getElementById("totalWithdrawDisplay").textContent = `PKR${appState.totalWithdraw.toFixed(2)}`;
-      document.getElementById("challengeBonusMetric").textContent = `PKR${appState.planBonusEarned.toFixed(2)}`;
-      document.getElementById("referralEarningsMetric").textContent = `PKR${appState.referralEarnings.toFixed(2)}`;
-      document.getElementById("todayProgressMetric").textContent = `${appState.activePlans.length} / 16`;
-      document.getElementById("depositScreenBalance").textContent = `Rs.${appState.balance.toFixed(2)} PKR`;
-      document.getElementById("withdrawScreenBalance").innerHTML = `Rs${appState.balance.toFixed(2)} <span style="font-size:0.85rem;">PKR</span>`;
+      updateOverviewFinancialsUI();
       renderActivePlansSection();
       renderTeamActiveDepositors();
     }
@@ -3300,6 +3475,7 @@
             creditedAny = true;
 
             const logEntry = {
+              id: "cyc_" + now + "_" + Math.floor(Math.random() * 10000),
               title: `${plan.planName} Fixed Profit (${cyclesDue}d cycle)`,
               amount: totalCredit,
               status: "Credited to Balance",
@@ -3534,8 +3710,9 @@
       try {
         const curU = getCurrentUser();
         const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const entryId = "dep_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const entry = {
-          id: "dep_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+          id: entryId,
           trxId: trxId,
           userPhone: curU ? curU.phone : "",
           userName: curU ? curU.fullName : "Member",
@@ -3545,9 +3722,9 @@
           time: timeStr,
           screenshot: proofScreenshotData
         };
-        appState.challengeLogs.unshift({ title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
+        appState.challengeLogs.unshift({ id: entryId + "_c", title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
         appState.deposits.unshift(entry);
-        appState.transactions.unshift({ title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
+        appState.transactions.unshift({ id: entryId + "_t", title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
         syncAllUIAndPersist();
         const latestAcc = getCurrentUser();
         if (latestAcc) syncAccountToSupabase(latestAcc);
@@ -3656,7 +3833,9 @@
         setWithdrawError("");
         appState.balance = Math.max(0, avail - amt);
         const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
+        const wdId = "wd_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const entry = {
+          id: wdId,
           title: `Withdraw (${methodLabel}) to ${name} (${acc})`,
           amount: amt,
           status: "Pending",
@@ -3719,11 +3898,11 @@
         div.innerHTML = `
           <div>
             <div style="font-weight:800;">${item.title}</div>
-            <div class="label-muted" style="font-size:0.72rem;">${item.time}</div>
+            <div class="label-muted" style="font-size:0.72rem;">${item.time || "—"}</div>
           </div>
           <div style="text-align:right;">
-            <div style="font-weight:800;">PKR ${Number(item.amount).toLocaleString()}</div>
-            <span class="status-pill">${item.status}</span>
+            <div style="font-weight:800;">PKR ${Number(item.amount || 0).toLocaleString()}</div>
+            <span class="status-pill">${item.status || "—"}</span>
             ${adminBtns}
           </div>
         `;
@@ -3734,6 +3913,9 @@
     function adminApproveDeposit(idx) {
       const target = appState.deposits[idx];
       if (!target) return;
+      const accounts = getRegisteredAccounts();
+      const curPhone = getCurrentUserPhone();
+      const uIdx = accounts.findIndex(u => normalizePhoneKey(u.phone) === curPhone);
       target.status = "Activated by Admin";
       const amt = Number(target.amount) || 0;
       appState.totalDeposit += amt;
@@ -3753,8 +3935,11 @@
           lastPayoutAt: now,
           status: "Active"
         });
-      } else {
-        appState.balance += amt;
+      }
+      appState.balance += amt;
+      if (uIdx >= 0) {
+        distributeReferralCommissionsOnDeposit(accounts, uIdx, amt, matchedPlan ? matchedPlan.name : "Deposit");
+        saveRegisteredAccounts(accounts);
       }
       syncAllUIAndPersist();
       openLogsSection("deposits");
@@ -3798,14 +3983,17 @@
         showToast("Admin access denied");
         return;
       }
-      if (!targetPhone || targetPhone === ADMIN_AUTHORIZED_PHONE) return;
+      const pKey = normalizePhoneKey(targetPhone);
+      if (!pKey || pKey === normalizePhoneKey(ADMIN_AUTHORIZED_PHONE)) return;
       const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u.phone === targetPhone);
+      const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === pKey);
       if (idx < 0) {
         showToast("User not found");
         return;
       }
       accounts[idx].isBlocked = !Boolean(accounts[idx].isBlocked);
+      accounts[idx].state = accounts[idx].state || {};
+      accounts[idx].state.isBlocked = accounts[idx].isBlocked;
       const nowBlocked = accounts[idx].isBlocked;
       saveRegisteredAccounts(accounts);
       populateAdminSelectors();
@@ -3818,7 +4006,7 @@
         showToast("Admin access denied");
         return;
       }
-      const targetPhone = document.getElementById("adminManualUserSelect")?.value || "";
+      const targetPhone = normalizePhoneKey(document.getElementById("adminManualUserSelect")?.value || "");
       const amt = Number(document.getElementById("adminManualDepositAmount")?.value || 0);
       const selectedPlanId = document.getElementById("adminManualPlanSelect")?.value || "";
 
@@ -3826,7 +4014,7 @@
       if (!amt || amt <= 0) { showToast("Enter valid deposit amount"); return; }
 
       const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u.phone === targetPhone);
+      const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === targetPhone);
       if (idx < 0) { showToast("User not found"); return; }
 
       const userObj = accounts[idx];
@@ -3855,9 +4043,8 @@
           lastPayoutAt: now,
           status: "Active"
         });
-      } else {
-        uState.balance = (Number(uState.balance) || 0) + amt;
       }
+      uState.balance = (Number(uState.balance) || 0) + amt;
 
       const logEntry = {
         id: "man_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
@@ -3881,7 +4068,7 @@
 
       saveRegisteredAccounts(accounts);
 
-      const refreshedCurrent = accounts.find(acc => acc.phone === getCurrentUserPhone());
+      const refreshedCurrent = accounts.find(acc => normalizePhoneKey(acc.phone) === getCurrentUserPhone());
       if (refreshedCurrent) {
         loadUserStateIntoApp(refreshedCurrent);
       } else {
@@ -4035,13 +4222,13 @@
       if (!file) return;
       const curUser = getCurrentUser();
       if (!curUser || !curUser.phone) { showToast("Please login first"); return; }
-      const targetPhone = curUser.phone;
+      const targetPhone = normalizePhoneKey(curUser.phone);
       const reader = new FileReader();
       reader.onload = function(e) {
         if (typeof e.target?.result === "string") {
           const dataUrl = e.target.result;
           const accounts = getRegisteredAccounts();
-          const idx = accounts.findIndex(u => u.phone === targetPhone);
+          const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === targetPhone);
           if (idx >= 0) {
             accounts[idx].profilePhoto = dataUrl;
             accounts[idx].state = accounts[idx].state || {};
@@ -4075,7 +4262,7 @@
       const phone = getCurrentUserPhone();
       if (phone) {
         const accounts = getRegisteredAccounts();
-        const idx = accounts.findIndex(u => u.phone === phone);
+        const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === phone);
         if (idx >= 0) {
           accounts[idx].fullName = fullName;
           saveRegisteredAccounts(accounts);
@@ -4096,7 +4283,7 @@
       if (newPass !== confPass) { showToast("New passwords do not match"); return; }
 
       const accounts = getRegisteredAccounts();
-      const idx = accounts.findIndex(u => u.phone === phone);
+      const idx = accounts.findIndex(u => normalizePhoneKey(u.phone) === phone);
       if (idx < 0) { showToast("Account not found"); return; }
       if (String(accounts[idx].password || "").trim() !== curPass) {
         showToast("Current password is incorrect");
