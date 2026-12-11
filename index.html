@@ -4464,17 +4464,5 @@
 })();
 </script>
 
-<script>
-/* Admin panel refreshes itself every 30 seconds while it is open, so new client accounts and deposits appear without a manual reload. */
-setInterval(function(){
-  try{
-    if(document.visibilityState!=="visible") return;
-    if(!isAdminAccountLoggedIn()) return;
-    if(!document.getElementById("screen-admin")?.classList.contains("active")) return;
-    syncAllAccountsFromSupabase();
-  }catch(e){}
-},30000);
-</script>
-
 </body>
 </html>
