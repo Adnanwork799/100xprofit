@@ -1167,7 +1167,7 @@
         </div>
         <div class="field-block">
           <label class="field-label" for="loginPassword">Password *</label>
-          <input class="input-box" id="loginPassword" type="password" placeholder="Enter password" autocomplete="off" />
+          <input class="input-box" id="loginPassword" name="account-login-password" type="password" placeholder="Enter password" autocomplete="current-password" />
         </div>
         <button class="grad-btn-wide" type="button" onclick="handleLoginSubmit()">Login to Account</button>
         <div style="text-align:center;margin-top:10px;font-size:0.82rem;color:#94a3b8;">
@@ -1188,11 +1188,11 @@
       <div id="adminPinModalDesc" style="font-size:0.8rem;color:#94a3b8;margin-bottom:12px;">Enter your 4-digit secret Admin PIN.</div>
       <div class="field-block">
         <label class="field-label" for="adminPinInput">4-Digit PIN *</label>
-        <input class="input-box" id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
+        <input class="input-box" id="adminPinInput" name="admin-panel-verification" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
       </div>
       <div id="adminPinConfirmBlock" class="field-block" style="display:none;">
         <label class="field-label" for="adminPinConfirmInput">Confirm 4-Digit PIN *</label>
-        <input class="input-box" id="adminPinConfirmInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
+        <input class="input-box" id="adminPinConfirmInput" name="admin-panel-pin-confirm" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">
         <button type="button" onclick="closeAdminPinModal()" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.25);background:rgba(30,41,59,0.8);color:#e2e8f0;font-weight:800;font-size:0.82rem;cursor:pointer;">Cancel</button>
@@ -1833,23 +1833,41 @@
       return Promise.race([promise, timeoutP]).finally(() => clearTimeout(timerId));
     }
 
+    function requestStatusRank(item) {
+      const status = String(item && item.status || "").toLowerCase();
+      if (status.includes("reject") || status.includes("refund") || status.includes("cancel")) return 4;
+      if (status.includes("approv") || status.includes("complete") || status.includes("paid") || status.includes("success")) return 3;
+      if (status.includes("pending") || status.includes("processing")) return 2;
+      return 1;
+    }
+
     function mergeRequestLists(primaryArr, secondaryArr) {
       const a = Array.isArray(primaryArr) ? primaryArr : [];
       const b = Array.isArray(secondaryArr) ? secondaryArr : [];
-      const seen = new Set();
       const out = [];
+      const positions = new Map();
       const makeKey = (item) => {
         if (!item || typeof item !== "object") return "";
-        if (item.id) return String(item.id);
-        return `${item.title || ""}|${item.amount || ""}|${item.time || ""}`;
+        if (item.id) return `id:${String(item.id)}`;
+        return `fallback:${item.title || ""}|${item.amount || ""}|${item.time || ""}`;
       };
-      a.forEach(item => {
-        const k = makeKey(item);
-        if (!seen.has(k)) { seen.add(k); out.push(item); }
-      });
-      b.forEach(item => {
-        const k = makeKey(item);
-        if (!seen.has(k)) { seen.add(k); out.push(item); }
+      [...a, ...b].forEach(item => {
+        if (!item || typeof item !== "object") return;
+        const key = makeKey(item);
+        if (!key || key === "fallback:||") { out.push(item); return; }
+        if (!positions.has(key)) {
+          positions.set(key, out.length);
+          out.push(item);
+          return;
+        }
+        const index = positions.get(key);
+        const current = out[index];
+        // A final decision must never be replaced by a stale Pending copy.
+        const incomingRank = requestStatusRank(item);
+        const currentRank = requestStatusRank(current);
+        if (incomingRank > currentRank) out[index] = { ...current, ...item };
+        else if (incomingRank === currentRank) out[index] = { ...item, ...current };
+        else out[index] = { ...item, ...current };
       });
       return out;
     }
@@ -1937,7 +1955,25 @@
       };
     }
 
-    async function syncAccountToSupabase(userObj) {
+    const supabaseWriteQueues = new Map();
+
+    function syncAccountToSupabase(userObj) {
+      if (!sbClient || !userObj || !userObj.phone) return Promise.resolve(false);
+      const phoneKey = normalizePhoneKey(userObj.phone) || String(userObj.phone);
+      let snapshot;
+      try { snapshot = JSON.parse(JSON.stringify(userObj)); }
+      catch { snapshot = { ...userObj, state: { ...(userObj.state || {}) } }; }
+      const previous = supabaseWriteQueues.get(phoneKey) || Promise.resolve(false);
+      const next = previous.catch(() => false).then(() => syncAccountToSupabaseNow(snapshot));
+      supabaseWriteQueues.set(phoneKey, next);
+      const clearQueue = () => {
+        if (supabaseWriteQueues.get(phoneKey) === next) supabaseWriteQueues.delete(phoneKey);
+      };
+      next.then(clearQueue, clearQueue);
+      return next;
+    }
+
+    async function syncAccountToSupabaseNow(userObj) {
       if (!sbClient || !userObj || !userObj.phone) return false;
       try {
         const normPhone = normalizePhoneKey(userObj.phone) || userObj.phone;
@@ -2018,10 +2054,16 @@
           const phoneKey = normalizePhoneKey(row && row.phone);
           if (!phoneKey) return;
           const existing = byPhone.get(phoneKey);
-          const remoteState = (row.state_json && typeof row.state_json === "object") ? row.state_json : {};
+          const remoteStateRaw = (row.state_json && typeof row.state_json === "object") ? row.state_json : {};
+          const rowUpdatedAt = Date.parse(row.updated_at || 0) || 0;
+          const stateUpdatedAt = Date.parse(remoteStateRaw.updatedAt || 0) || 0;
+          const remoteState = {
+            ...remoteStateRaw,
+            updatedAt: new Date(Math.max(rowUpdatedAt, stateUpdatedAt) || Date.now()).toISOString()
+          };
           const existingState = (existing && existing.state && typeof existing.state === "object") ? existing.state : {};
 
-          const remoteTs = Date.parse(row.updated_at || remoteState.updatedAt || 0) || 0;
+          const remoteTs = Date.parse(remoteState.updatedAt || 0) || 0;
           const localTs = Date.parse(existingState.updatedAt || (existing && existing.updatedAt) || 0) || 0;
 
           const mergedState = existing ? mergeStateObjects(existingState, remoteState) : {
@@ -2630,7 +2672,12 @@
           showToast("This account is blocked by Admin");
           return;
         }
-        const createdIso = existingAcc?.createdAt || nowIso;
+        if (existingAcc) {
+          showToast("This account already exists. Please login instead.");
+          setAuthMode("login");
+          return;
+        }
+        const createdIso = nowIso;
         const freshState = {
           balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
           activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: "", adminPin: "",
@@ -3236,6 +3283,10 @@
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
       const target = u.state.deposits[dIdx];
+      if (!String(target.status || "").toLowerCase().includes("pending")) {
+        showToast("This deposit has already been processed");
+        return;
+      }
       const matchedPlan = applyDepositApprovalToUser(accounts, uIdx, target);
       saveRegisteredAccounts(accounts);
 
@@ -3257,6 +3308,10 @@
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
       const target = u.state.deposits[dIdx];
+      if (!String(target.status || "").toLowerCase().includes("pending")) {
+        showToast("This deposit has already been processed");
+        return;
+      }
       target.status = "Rejected";
       if (Array.isArray(u.state.transactions)) {
         u.state.transactions = u.state.transactions.map(t => {
@@ -3322,6 +3377,10 @@
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
       const target = u.state.withdrawals[wIdx];
+      if (!String(target.status || "").toLowerCase().includes("pending")) {
+        showToast("This withdrawal has already been processed");
+        return;
+      }
       target.status = "Approved by Admin";
       u.state.totalWithdraw = (Number(u.state.totalWithdraw) || 0) + (Number(target.amount) || 0);
       if (Array.isArray(u.state.transactions)) {
@@ -3346,9 +3405,11 @@
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
       const wdItem = u.state.withdrawals[wIdx];
-      if (String(wdItem.status || "").toLowerCase().includes("pending")) {
-        u.state.balance = (Number(u.state.balance) || 0) + (Number(wdItem.amount) || 0);
+      if (!String(wdItem.status || "").toLowerCase().includes("pending")) {
+        showToast("This withdrawal has already been processed");
+        return;
       }
+      u.state.balance = (Number(u.state.balance) || 0) + (Number(wdItem.amount) || 0);
       wdItem.status = "Rejected";
       if (Array.isArray(u.state.transactions)) {
         u.state.transactions = u.state.transactions.map(t => {
