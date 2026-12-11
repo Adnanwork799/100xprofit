@@ -1188,11 +1188,11 @@
       <div id="adminPinModalDesc" style="font-size:0.8rem;color:#94a3b8;margin-bottom:12px;">Enter your 4-digit secret Admin PIN.</div>
       <div class="field-block">
         <label class="field-label" for="adminPinInput">4-Digit PIN *</label>
-        <input class="input-box" id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
+        <input class="input-box" id="adminPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
       </div>
       <div id="adminPinConfirmBlock" class="field-block" style="display:none;">
         <label class="field-label" for="adminPinConfirmInput">Confirm 4-Digit PIN *</label>
-        <input class="input-box" id="adminPinConfirmInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
+        <input class="input-box" id="adminPinConfirmInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" style="letter-spacing:8px;text-align:center;font-weight:900;font-size:1.15rem;" />
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">
         <button type="button" onclick="closeAdminPinModal()" style="padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.25);background:rgba(30,41,59,0.8);color:#e2e8f0;font-weight:800;font-size:0.82rem;cursor:pointer;">Cancel</button>
@@ -1816,6 +1816,7 @@
     const SUPABASE_URL = "https://rnqkrujokwrmhoayhlzp.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJucWtydWpva3dybWhvYXlobHpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MTAwNjAsImV4cCI6MjExMjI4NjA2MH0.R99Rz6JeceVnlVB4OBQqRyle0w0tCMIHP9v8ThWjokY";
     let sbClient = null;
+    let lastSupabaseSyncError = "";
     try {
       if (window.supabase && typeof window.supabase.createClient === "function") {
         sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
@@ -1853,6 +1854,16 @@
       return out;
     }
 
+    function computeWithdrawDeductedSum(withdrawalsArr) {
+      if (!Array.isArray(withdrawalsArr)) return 0;
+      return withdrawalsArr.reduce((sum, w) => {
+        if (!w || typeof w !== "object") return sum;
+        const st = String(w.status || "").toLowerCase();
+        if (st.includes("reject") || st.includes("cancel") || st.includes("refund")) return sum;
+        return sum + (Number(w.amount) || 0);
+      }, 0);
+    }
+
     function mergeStateObjects(localState, remoteState) {
       const l = (localState && typeof localState === "object") ? localState : {};
       const r = (remoteState && typeof remoteState === "object") ? remoteState : {};
@@ -1867,24 +1878,52 @@
       const mergedChallengeLogs = mergeRequestLists(newer.challengeLogs, older.challengeLogs);
       const mergedActivePlans = normalizeActivePlansList(mergeRequestLists(newer.activePlans, older.activePlans));
 
-      // Keep highest confirmed deposit/balance/referral figures when one side approved or credited
       const approvedDepNewer = (Array.isArray(newer.deposits) ? newer.deposits : [])
-        .filter(d => d && String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat"))
+        .filter(d => d && (String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat")))
         .reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
       const approvedDepOlder = (Array.isArray(older.deposits) ? older.deposits : [])
-        .filter(d => d && String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat"))
+        .filter(d => d && (String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat")))
         .reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
 
       const bestTotalDeposit = Math.max(Number(newer.totalDeposit) || 0, Number(older.totalDeposit) || 0, approvedDepNewer, approvedDepOlder);
-      const bestBalance = Math.max(Number(newer.balance) || 0, Number(older.balance) || 0);
       const bestTotalWithdraw = Math.max(Number(newer.totalWithdraw) || 0, Number(older.totalWithdraw) || 0);
       const bestPlanBonus = Math.max(Number(newer.planBonusEarned) || 0, Number(older.planBonusEarned) || 0);
       const bestRefEarnings = Math.max(Number(newer.referralEarnings) || 0, Number(older.referralEarnings) || 0);
 
+      // Fix: Do NOT blindly use Math.max(newer.balance, older.balance) when newer state deducted balance (e.g., after withdraw)
+      let resolvedBalance;
+      const newerBal = Number(newer.balance);
+      const olderBal = Number(older.balance);
+      const hasNewerBal = Number.isFinite(newerBal);
+      const hasOlderBal = Number.isFinite(olderBal);
+
+      const newerWdDeducted = computeWithdrawDeductedSum(newer.withdrawals);
+      const olderWdDeducted = computeWithdrawDeductedSum(older.withdrawals);
+      const mergedWdDeducted = computeWithdrawDeductedSum(mergedWithdrawals);
+
+      if (lTs >= rTs && hasNewerBal) {
+        resolvedBalance = newerBal;
+        // If older had a newer withdrawal deduction not yet in newer, subtract the extra deduction
+        if (hasOlderBal && olderWdDeducted > newerWdDeducted) {
+          resolvedBalance = Math.max(0, resolvedBalance - (olderWdDeducted - newerWdDeducted));
+        }
+      } else if (rTs > lTs && hasOlderBal && newerWdDeducted > olderWdDeducted) {
+        // Local has a withdrawal deduction that hasn't landed on remote yet
+        resolvedBalance = Math.max(0, (hasNewerBal ? newerBal : olderBal));
+      } else if (hasNewerBal && hasOlderBal) {
+        resolvedBalance = Math.min(newerBal, olderBal);
+        // Keep bonus/referral/manual credits if no withdrawal reduced it
+        if (mergedWdDeducted === 0) {
+          resolvedBalance = Math.max(newerBal, olderBal);
+        }
+      } else {
+        resolvedBalance = hasNewerBal ? newerBal : (hasOlderBal ? olderBal : 0);
+      }
+
       return {
         ...older,
         ...newer,
-        balance: bestBalance,
+        balance: Math.max(0, Number(resolvedBalance) || 0),
         totalDeposit: bestTotalDeposit,
         totalWithdraw: bestTotalWithdraw,
         planBonusEarned: bestPlanBonus,
@@ -1899,7 +1938,7 @@
     }
 
     async function syncAccountToSupabase(userObj) {
-      if (!sbClient || !userObj || !userObj.phone) return;
+      if (!sbClient || !userObj || !userObj.phone) return false;
       try {
         const normPhone = normalizePhoneKey(userObj.phone) || userObj.phone;
         const refCodeVal = getOrCreateUserReferralCode(userObj);
@@ -1919,20 +1958,27 @@
             referredByCode: userObj.referredByCode || null,
             profilePhoto: safePhoto,
             adminPin: userObj.adminPin || (userObj.state && userObj.state.adminPin) || "",
-            isBlocked: Boolean(userObj.isBlocked || (userObj.state && userObj.state.isBlocked))
+            isBlocked: Boolean(userObj.isBlocked || (userObj.state && userObj.state.isBlocked)),
+            createdAt: userObj.createdAt || (userObj.state && userObj.state.createdAt) || new Date().toISOString()
           },
           updated_at: new Date().toISOString()
         };
         const res = await withTimeoutPromise(
           sbClient.from("portal_accounts").upsert(payload, { onConflict: "phone" }),
-          6000,
+          7000,
           { error: { message: "timeout" } }
         );
         if (res && res.error) {
+          lastSupabaseSyncError = res.error.message || "Supabase sync error";
           console.warn("Supabase upsert note:", res.error);
+          return false;
         }
+        lastSupabaseSyncError = "";
+        return true;
       } catch (err) {
+        lastSupabaseSyncError = err && err.message ? err.message : "Supabase sync error";
         console.warn("Supabase upsert note:", err);
+        return false;
       }
     }
 
@@ -1944,12 +1990,18 @@
             .from("portal_accounts")
             .select("*")
             .order("updated_at", { ascending: false }),
-          6000,
+          7000,
           { data: null, error: { message: "timeout" } }
         );
         const data = res && res.data;
         const error = res && res.error;
-        if (error || !Array.isArray(data) || !data.length) return;
+        if (error) {
+          lastSupabaseSyncError = error.message || "Supabase read error";
+          console.warn("Supabase select note:", error);
+          return;
+        }
+        lastSupabaseSyncError = "";
+        if (!Array.isArray(data) || !data.length) return;
 
         const curPhoneNorm = normalizePhoneKey(getCurrentUserPhone());
         const overlayEl = document.getElementById("authGateOverlay");
@@ -1974,7 +2026,7 @@
 
           const mergedState = existing ? mergeStateObjects(existingState, remoteState) : {
             ...remoteState,
-            balance: Number(remoteState.balance) || 0,
+            balance: Math.max(0, Number(remoteState.balance) || 0),
             totalDeposit: Number(remoteState.totalDeposit) || 0,
             totalWithdraw: Number(remoteState.totalWithdraw) || 0,
             planBonusEarned: Number(remoteState.planBonusEarned) || 0,
@@ -2003,6 +2055,7 @@
           const chosenBlocked = typeof mergedState.isBlocked === "boolean"
             ? mergedState.isBlocked
             : Boolean(existing && existing.isBlocked);
+          const chosenCreatedAt = row.created_at || remoteState.createdAt || (existing && existing.createdAt) || new Date().toISOString();
 
           const normalizedObj = {
             fullName: chosenName,
@@ -2012,11 +2065,11 @@
             referredByCode: chosenReferredBy,
             profilePhoto: ownPhoto,
             adminPin: chosenAdminPin,
-            createdAt: row.created_at || (existing && existing.createdAt) || new Date().toISOString(),
+            createdAt: chosenCreatedAt,
             isBlocked: chosenBlocked,
             state: {
               ...mergedState,
-              balance: Number(mergedState.balance) || 0,
+              balance: Math.max(0, Number(mergedState.balance) || 0),
               totalDeposit: Number(mergedState.totalDeposit) || 0,
               totalWithdraw: Number(mergedState.totalWithdraw) || 0,
               planBonusEarned: Number(mergedState.planBonusEarned) || 0,
@@ -2029,6 +2082,7 @@
               profilePhoto: ownPhoto,
               adminPin: chosenAdminPin,
               isBlocked: chosenBlocked,
+              createdAt: chosenCreatedAt,
               updatedAt: mergedState.updatedAt || row.updated_at || new Date().toISOString()
             }
           };
@@ -2048,7 +2102,7 @@
             return;
           }
           const st = curAcc.state || {};
-          appState.balance = Number(st.balance) || 0;
+          appState.balance = Math.max(0, Number(st.balance) || 0);
           appState.totalDeposit = Number(st.totalDeposit) || 0;
           appState.totalWithdraw = Number(st.totalWithdraw) || 0;
           appState.planBonusEarned = Number(st.planBonusEarned) || 0;
@@ -2099,6 +2153,7 @@
           profilePhoto: data.profile_photo || (data.state_json && data.state_json.profilePhoto) || "",
           adminPin: (data.state_json && data.state_json.adminPin) || "",
           isBlocked: Boolean(data.state_json && data.state_json.isBlocked),
+          createdAt: data.created_at || (data.state_json && data.state_json.createdAt) || new Date().toISOString(),
           state: data.state_json || {}
         };
       } catch (err) {
@@ -2182,8 +2237,10 @@
         if (!u) return u;
         const pKey = normalizePhoneKey(u.phone) || u.phone;
         u.phone = pKey;
+        u.createdAt = u.createdAt || nowIso;
         u.state = u.state || {};
         u.state.updatedAt = nowIso;
+        u.state.createdAt = u.createdAt;
         u.updatedAt = nowIso;
         return u;
       });
@@ -2549,7 +2606,7 @@
       refEl.readOnly = true;
     }
 
-    function handleSignupSubmit() {
+    async function handleSignupSubmit() {
       if (signupBtnLock) return;
       const fullName = (document.getElementById("signupFullName")?.value || "").trim();
       const phoneRaw = (document.getElementById("signupPhone")?.value || "").trim();
@@ -2565,6 +2622,7 @@
 
       signupBtnLock = true;
       try {
+        const nowIso = new Date().toISOString();
         const accounts = getRegisteredAccounts();
         const existingIdx = accounts.findIndex(u => normalizePhoneKey(u.phone) === phone);
         const existingAcc = existingIdx >= 0 ? accounts[existingIdx] : null;
@@ -2572,11 +2630,13 @@
           showToast("This account is blocked by Admin");
           return;
         }
+        const createdIso = existingAcc?.createdAt || nowIso;
         const freshState = {
           balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
           activePlans: [], deposits: [], withdrawals: [], transactions: [], challengeLogs: [], profilePhoto: "", adminPin: "",
           referredByCode: existingAcc?.referredByCode || lockedRefCode,
-          updatedAt: new Date().toISOString()
+          createdAt: createdIso,
+          updatedAt: nowIso
         };
         const uniqueRefCode = existingAcc?.referralCode || generateRandomReferralCode(fullName, phone);
         const userObj = {
@@ -2587,7 +2647,8 @@
           referredByCode: existingAcc?.referredByCode || lockedRefCode,
           profilePhoto: "",
           adminPin: "",
-          createdAt: existingAcc?.createdAt || new Date().toISOString(),
+          createdAt: createdIso,
+          updatedAt: nowIso,
           state: freshState
         };
 
@@ -2596,12 +2657,17 @@
 
         resetWorkspaceForFreshSession();
         saveRegisteredAccounts(accounts);
-        syncAccountToSupabase(userObj);
-        localStorage.setItem(CURRENT_USER_KEY, phone);
+        try { localStorage.setItem(CURRENT_USER_KEY, phone); } catch {}
         loadUserStateIntoApp(userObj);
         switchTab("home");
         document.getElementById("authGateOverlay").style.display = "none";
-        showToast(`Account created for ${fullName}`);
+
+        const syncedOk = await syncAccountToSupabase(userObj);
+        if (syncedOk) {
+          showToast(`Account created for ${fullName}`);
+        } else {
+          showToast(`Account saved locally for ${fullName}${lastSupabaseSyncError ? " (Cloud sync: " + lastSupabaseSyncError + ")" : ""}`);
+        }
       } finally {
         setTimeout(() => { signupBtnLock = false; }, 600);
       }
@@ -2827,7 +2893,7 @@
       await syncAllAccountsFromSupabase();
       populateAdminSelectors();
       renderAdminWorkspace();
-      showToast("Admin data refreshed");
+      showToast(lastSupabaseSyncError ? `Local refreshed (Cloud: ${lastSupabaseSyncError})` : "Admin data refreshed");
     }
 
     function populateAdminSelectors() {
@@ -3324,7 +3390,7 @@
       userObj.state.withdrawals = Array.isArray(userObj.state.withdrawals) ? userObj.state.withdrawals : [];
       userObj.state.transactions = Array.isArray(userObj.state.transactions) ? userObj.state.transactions : [];
       userObj.state.challengeLogs = Array.isArray(userObj.state.challengeLogs) ? userObj.state.challengeLogs : [];
-      userObj.state.balance = Number(userObj.state.balance) || 0;
+      userObj.state.balance = Math.max(0, Number(userObj.state.balance) || 0);
       userObj.state.totalDeposit = Number(userObj.state.totalDeposit) || 0;
       userObj.state.totalWithdraw = Number(userObj.state.totalWithdraw) || 0;
       userObj.state.planBonusEarned = Number(userObj.state.planBonusEarned) || 0;
@@ -3382,7 +3448,7 @@
     function loadUserStateIntoApp(userObj) {
       ensureAccountDomainReady(userObj);
       const st = userObj.state || {};
-      appState.balance = Number(st.balance) || 0;
+      appState.balance = Math.max(0, Number(st.balance) || 0);
       appState.totalDeposit = Number(st.totalDeposit) || 0;
       appState.totalWithdraw = Number(st.totalWithdraw) || 0;
       appState.planBonusEarned = Number(st.planBonusEarned) || 0;
@@ -3422,7 +3488,7 @@
           accounts[idx].adminPin = userAdminPin;
           accounts[idx].state = {
             ...(accounts[idx].state || {}),
-            balance: appState.balance,
+            balance: Math.max(0, Number(appState.balance) || 0),
             totalDeposit: appState.totalDeposit,
             totalWithdraw: appState.totalWithdraw,
             planBonusEarned: appState.planBonusEarned,
@@ -3832,7 +3898,7 @@
       withdrawBtnLock = true;
       try {
         setWithdrawError("");
-        appState.balance = Math.max(0, avail - amt);
+        appState.balance = Math.max(0, Number((avail - amt).toFixed(2)));
         const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
         const wdId = "wd_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const entry = {
@@ -4204,12 +4270,12 @@
       if (greetClip) {
         greetClip.innerHTML = savedImg
           ? `<img src="${savedImg}" alt="Profile Photo" />`
-          : `<span id="greetingAvatarLetter">${ch}</span>`;
+          : `<span>${ch}</span>`;
       }
       if (profClip) {
         profClip.innerHTML = savedImg
           ? `<img src="${savedImg}" alt="Profile Photo" />`
-          : `<span id="profileOverviewLetter">${ch}</span>`;
+          : `<span>${ch}</span>`;
       }
     }
 
@@ -4319,6 +4385,20 @@
       refLockField.addEventListener("paste", (e) => e.preventDefault());
       refLockField.addEventListener("contextmenu", (e) => e.preventDefault());
     }
+
+    
+    const pinInpEl = document.getElementById("adminPinInput");
+    const pinConfInpEl = document.getElementById("adminPinConfirmInput");
+    [pinInpEl, pinConfInpEl].forEach(inp => {
+      if (inp) {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitAdminPinModal();
+          }
+        });
+      }
+    });
 
     if (!getCurrentUserPhone()) {
       setAuthMode("signup");
