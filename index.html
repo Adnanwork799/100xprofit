@@ -1778,7 +1778,7 @@
       referralEarnings: 0,
       activePlans: [],
       waSupportNumber: "923489568219",
-      waChannelUrl: "https://whatsapp.com/channel/0029Vb9kPfWC1FuEahlvtu30",
+      waChannelUrl: "https://whatsapp.com/channel/0029VbEIL80F6smzcoeKdf3G",
       deposits: [],
       withdrawals: [],
       transactions: [],
@@ -1866,7 +1866,20 @@
       const mergedWithdrawals = mergeRequestLists(newer.withdrawals, older.withdrawals);
       const mergedTransactions = mergeRequestLists(newer.transactions, older.transactions);
       const mergedChallengeLogs = mergeRequestLists(newer.challengeLogs, older.challengeLogs);
-      const mergedActivePlans = normalizeActivePlansList(mergeRequestLists(newer.activePlans, older.activePlans));
+      const _allPlanCopies = [...(Array.isArray(newer.activePlans) ? newer.activePlans : []), ...(Array.isArray(older.activePlans) ? older.activePlans : [])];
+      const mergedActivePlans = normalizeActivePlansList(mergeRequestLists(newer.activePlans, older.activePlans)).map(p => {
+        if (!p || !p.id) return p;
+        let dc = Number(p.daysCompleted) || 0;
+        let lp = Number(p.lastPayoutAt) || 0;
+        let done = p.status === "Completed";
+        _allPlanCopies.forEach(x => {
+          if (!x || x.id !== p.id) return;
+          dc = Math.max(dc, Number(x.daysCompleted) || 0);
+          lp = Math.max(lp, Number(x.lastPayoutAt) || 0);
+          if (x.status === "Completed") done = true;
+        });
+        return { ...p, daysCompleted: dc, lastPayoutAt: lp || p.lastPayoutAt, status: done ? "Completed" : p.status };
+      });
 
       const approvedDepNewer = (Array.isArray(newer.deposits) ? newer.deposits : [])
         .filter(d => d && (String(d.status || "").toLowerCase().includes("approv") || String(d.status || "").toLowerCase().includes("activat")))
@@ -1949,6 +1962,32 @@
       if (!sbClient || !userObj || !userObj.phone) return false;
       try {
         const normPhone = normalizePhoneKey(userObj.phone) || userObj.phone;
+        // Safety: never let a stale copy erase a withdrawal that already exists in the cloud.
+        try {
+          const rr = await withTimeoutPromise(
+            sbClient.from("portal_accounts").select("state_json").eq("phone", normPhone).maybeSingle(),
+            4000,
+            null
+          );
+          const rs = rr && rr.data && rr.data.state_json;
+          if (rs && Array.isArray(rs.withdrawals) && rs.withdrawals.length) {
+            userObj.state = userObj.state || {};
+            const localList = Array.isArray(userObj.state.withdrawals) ? userObj.state.withdrawals : [];
+            const localIds = new Set(localList.map(w => w && w.id).filter(Boolean));
+            let missingDeduction = 0;
+            rs.withdrawals.forEach(w => {
+              if (!w || !w.id || localIds.has(w.id)) return;
+              const st = String(w.status || "").toLowerCase();
+              if (st.includes("reject") || st.includes("cancel") || st.includes("refund")) return;
+              missingDeduction += Number(w.amount) || 0;
+            });
+            userObj.state.withdrawals = mergeRequestLists(localList, rs.withdrawals);
+            userObj.state.transactions = mergeRequestLists(userObj.state.transactions, rs.transactions);
+            if (missingDeduction > 0) {
+              userObj.state.balance = Math.max(0, (Number(userObj.state.balance) || 0) - missingDeduction);
+            }
+          }
+        } catch (mergeErr) { console.warn("Pre-sync merge note:", mergeErr); }
         const refCodeVal = getOrCreateUserReferralCode(userObj);
         const rawPhoto = getCurrentUserAvatar(userObj) || null;
         const safePhoto = (typeof rawPhoto === "string" && rawPhoto.length > 350000) ? null : rawPhoto;
@@ -2256,15 +2295,34 @@
 
     function saveRegisteredAccounts(list) {
       const nowIso = new Date().toISOString();
+      const _prevMap = new Map();
+      try {
+        getRegisteredAccounts().forEach(a => { if (a && a.phone) _prevMap.set(normalizePhoneKey(a.phone) || a.phone, a); });
+      } catch {}
+      const _sig = (acc) => {
+        try {
+          const c = JSON.parse(JSON.stringify(acc));
+          delete c.updatedAt;
+          if (c.state) { delete c.state.updatedAt; delete c.state.createdAt; }
+          delete c.createdAt;
+          return JSON.stringify(c);
+        } catch { return String(Math.random()); }
+      };
+      const _changedPhones = new Set();
       const stamped = (Array.isArray(list) ? list : []).map(u => {
         if (!u) return u;
         const pKey = normalizePhoneKey(u.phone) || u.phone;
+        const prev = _prevMap.get(pKey);
+        const changed = !prev || _sig(prev) !== _sig({ ...u, phone: pKey });
         u.phone = pKey;
         u.createdAt = u.createdAt || nowIso;
         u.state = u.state || {};
-        u.state.updatedAt = nowIso;
+        if (changed || !u.state.updatedAt) {
+          u.state.updatedAt = nowIso;
+          u.updatedAt = nowIso;
+          _changedPhones.add(pKey);
+        }
         u.state.createdAt = u.createdAt;
-        u.updatedAt = nowIso;
         return u;
       });
       try {
@@ -2281,7 +2339,7 @@
         try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(lightStamped)); } catch {}
       }
       stamped.forEach(acc => {
-        if (acc && acc.phone) {
+        if (acc && acc.phone && _changedPhones.has(acc.phone)) {
           syncAccountToSupabase(acc);
         }
       });
