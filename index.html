@@ -1034,6 +1034,12 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style id="portal-fix-input-visibility">
+/* Typed text was dark-on-dark inside the dark sign-up/login overlay and admin manual panel */
+#authGateOverlay .input-box,#adminManualDepositPanel .input-box{background:#0b1224!important;color:#f8fafc!important;border-color:rgba(148,163,184,0.35)!important;caret-color:#38bdf8!important}
+#authGateOverlay .input-box::placeholder,#adminManualDepositPanel .input-box::placeholder{color:#64748b}
+#authGateOverlay input,#authGateOverlay button{position:relative;z-index:1;touch-action:manipulation;-webkit-user-select:text;user-select:text}
+</style>
 </head>
 <body>
   <svg style="display:none;" xmlns="http://www.w3.org/2000/svg">
@@ -1963,6 +1969,8 @@
             isBlocked: Boolean(userObj.isBlocked || (userObj.state && userObj.state.isBlocked)),
             createdAt: userObj.createdAt || (userObj.state && userObj.state.createdAt) || new Date().toISOString()
           },
+          is_blocked: Boolean(userObj.isBlocked || (userObj.state && userObj.state.isBlocked)),
+          created_at: userObj.createdAt || (userObj.state && userObj.state.createdAt) || new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
         const res = await withTimeoutPromise(
@@ -2337,6 +2345,7 @@
             time: timeStr
           });
           accounts[l1Idx] = l1User;
+          syncAccountToSupabase(l1User);
         }
 
         const l2Code = String(l1User.referredByCode || "").trim().toUpperCase();
@@ -2357,6 +2366,7 @@
                 time: timeStr
               });
               accounts[l2Idx] = l2User;
+              syncAccountToSupabase(l2User);
             }
           }
         }
@@ -2561,22 +2571,23 @@
           state: freshState
         };
 
+        // Save to the cloud FIRST. If the cloud save fails, no local account is created,
+        // so a client is never left on one device only.
+        const syncedOk = await syncAccountToSupabase(userObj);
+        if (!syncedOk) {
+          showToast(`Account could not be saved to the server. Please check your internet and try again. ${lastSupabaseSyncError || ""}`);
+          return;
+        }
+
         // Never overwrite an existing account during signup.
         accounts.unshift(userObj);
-
         resetWorkspaceForFreshSession();
         saveRegisteredAccounts(accounts);
         try { localStorage.setItem(CURRENT_USER_KEY, phone); } catch {}
         loadUserStateIntoApp(userObj);
         switchTab("home");
         document.getElementById("authGateOverlay").style.display = "none";
-
-        const syncedOk = await syncAccountToSupabase(userObj);
-        if (syncedOk) {
-          showToast(`Account created for ${fullName}`);
-        } else {
-          showToast(`Account created on this device, but cloud sync failed. Please retry before using another device. ${lastSupabaseSyncError || ""}`);
-        }
+        showToast(`Account created for ${fullName}`);
       } finally {
         setTimeout(() => { signupBtnLock = false; }, 600);
       }
@@ -2610,6 +2621,11 @@
         }
         if (!acc) { showToast("Account not found or password incorrect"); return; }
         if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
+        if (sbClient) {
+          // Older accounts that were only saved on this device get linked to the cloud now.
+          const remoteRow = await fetchAccountFromSupabase(phone);
+          if (!remoteRow) await syncAccountToSupabase(acc);
+        }
         resetWorkspaceForFreshSession();
         try { localStorage.setItem(CURRENT_USER_KEY, phone); } catch {}
         loadUserStateIntoApp(acc);
@@ -3661,11 +3677,11 @@
         const entry = {
           id: entryId, trxId, userPhone: curU.phone, userName: curU.fullName || "Member",
           title: `${planLabel} via ${gw} • Trx: ${trxId}`, amount: amt,
-          status: "Pending Admin Activation", time: timeStr, screenshot: proofScreenshotData
+          status: "Pending Admin Activation", time: timeStr, createdAt: new Date().toISOString(), screenshot: proofScreenshotData
         };
         appState.challengeLogs.unshift({ id: entryId + "_c", title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
         appState.deposits.unshift(entry);
-        appState.transactions.unshift({ id: entryId + "_t", title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
+        appState.transactions.unshift({ id: entryId + "_t", title: entry.title, amount: entry.amount, status: entry.status, time: entry.time, createdAt: entry.createdAt });
         syncAllUIAndPersist();
         const latestAcc = getCurrentUser();
         const synced = latestAcc ? await syncAccountToSupabase(latestAcc) : false;
@@ -3768,7 +3784,7 @@
         appState.balance = Math.max(0, Number((avail - amt).toFixed(2)));
         const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
         const wdId = "wd_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
-        const entry = { id: wdId, title: `Withdraw (${methodLabel}) to ${name} (${acc})`, amount: amt, status: "Pending", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
+        const entry = { id: wdId, title: `Withdraw (${methodLabel}) to ${name} (${acc})`, amount: amt, status: "Pending", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), createdAt: new Date().toISOString() };
         appState.withdrawals.unshift(entry);
         appState.transactions.unshift(entry);
         syncAllUIAndPersist();
@@ -4338,5 +4354,127 @@
       if (modal) modal.style.display = "none";
     }
   </script>
+<script>
+/* Admin lists: newest first, and show the Trx ID on each deposit row */
+(function(){
+ const ts=x=>{const t=Date.parse((x&&x.createdAt)||"");return isNaN(t)?0:t};
+ function reorder(wrap,items,isDeposit){
+  const rows=[...wrap.querySelectorAll(":scope > .log-item")];
+  const order=items.map((it,i)=>({it,i,t:ts(it)})).sort((a,b)=>(b.t-a.t)||(a.i-b.i));
+  order.forEach(o=>{const row=rows[o.i];if(!row)return;
+   if(isDeposit&&o.it.trxId&&!row.dataset.trx){row.dataset.trx="1";const d=document.createElement("div");d.className="label-muted";d.style.fontSize="0.74rem";d.textContent="Trx ID: "+String(o.it.trxId);row.insertBefore(d,row.firstChild)}
+   wrap.appendChild(row)});
+ }
+ const _rd=renderAdminDepositsList;
+ renderAdminDepositsList=function(wrap,accounts){_rd(wrap,accounts);const items=[];accounts.forEach(u=>((u.state&&Array.isArray(u.state.deposits))?u.state.deposits:[]).forEach(d=>items.push(d)));reorder(wrap,items,true)};
+ const _rw=renderAdminWithdrawalsList;
+ renderAdminWithdrawalsList=function(wrap,accounts){_rw(wrap,accounts);const items=[];accounts.forEach(u=>((u.state&&Array.isArray(u.state.withdrawals))?u.state.withdrawals:[]).forEach(w=>items.push(w)));reorder(wrap,items,false)};
+})();
+</script>
+<script>
+/* Per-account isolation on a device: each client sees and stores only their own record.
+   Admin keeps the full list. Several accounts can still be used on one phone, one at a time. */
+(function(){
+ const ACC=ACCOUNTS_KEY;
+ const readAll=()=>{try{const p=JSON.parse(localStorage.getItem(ACC)||"[]");return Array.isArray(p)?p:[]}catch(e){return[]}};
+ const isAdmin=()=>{try{return isAdminAccountLoggedIn()}catch(e){return false}};
+ getRegisteredAccounts=function(){
+  const all=readAll();
+  const me=normalizePhoneKey(getCurrentUserPhone());
+  if(!me||isAdmin()) return all;
+  return all.filter(u=>normalizePhoneKey(u&&u.phone)===me);
+ };
+ const saveOrig=saveRegisteredAccounts;
+ saveRegisteredAccounts=function(list){
+  const arr=Array.isArray(list)?list:[];
+  const me=normalizePhoneKey(getCurrentUserPhone())||(arr[0]?normalizePhoneKey(arr[0].phone):"");
+  const scoped=(isAdmin()||!me)?arr:arr.filter(u=>normalizePhoneKey(u&&u.phone)===me);
+  return saveOrig(scoped);
+ };
+})();
+</script>
+
+<script>
+/* Team and duplicate-Trx checks run on the server, so each client only gets counts, never other accounts' data. */
+(function(){
+ const _teamAdmin=renderTeamActiveDepositors;
+ renderTeamActiveDepositors=async function(rootUser){
+  const listEl=document.getElementById("teamMembersList");
+  const badgeEl=document.getElementById("teamActiveCountBadge");
+  if(!listEl) return;
+  const cur=rootUser||getCurrentUser();
+  if(!cur||isAdminAccountLoggedIn()){ return _teamAdmin(rootUser); }
+  const code=String(getOrCreateUserReferralCode(cur)||"").trim().toUpperCase();
+  let s=null;
+  if(sbClient){
+    try{ const r=await withTimeoutPromise(sbClient.rpc("team_summary",{p_code:code}),6000,{data:null,error:{message:"timeout"}}); s=(r&&r.data)||null; }catch(e){}
+  }
+  if(!sbClient||!s){ listEl.innerHTML='<div class="label-muted" style="font-size:0.82rem;">Team details are loading. Please check your connection.</div>'; if(badgeEl) badgeEl.textContent="—"; return; }
+  const l1=Number(s.level1)||0, l2=Number(s.level2)||0, act=Number(s.active)||0;
+  const earned=Number((cur.state&&cur.state.referralEarnings)||appState.referralEarnings||0);
+  if(badgeEl) badgeEl.textContent=`${l1+l2} Total • ${act} Active`;
+  const row=(a,b)=>`<div class="log-item" style="justify-content:space-between;"><span>${a}</span><b>${b}</b></div>`;
+  listEl.innerHTML=row("Level 1 (10%) members",l1)+row("Level 2 (1%) members",l2)+row("Active members",act)+row("Commission earned","PKR "+earned.toFixed(2));
+ };
+ const _sdp=submitDepositProof;
+ submitDepositProof=async function(){
+  const t=(document.getElementById("trxIdInput")?.value||"").trim();
+  if(t&&sbClient){
+   try{
+    const r=await withTimeoutPromise(sbClient.rpc("trx_exists",{p_trx:t}),6000,{data:null,error:{message:"timeout"}});
+    if(r&&r.data===true){ showToast("This Transaction ID has already been used. Please enter a unique Transaction ID."); return; }
+   }catch(e){}
+  }
+  return _sdp();
+ };
+})();
+</script>
+<script>
+/* Saved logins on this device: only phone numbers are remembered, never passwords.
+   Tap a saved number, type the password, and log in. */
+(function(){
+ const KEY="ab_saved_phones_v1";
+ const readSaved=()=>{try{const p=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(p)?p:[]}catch(e){return[]}};
+ const writeSaved=l=>{try{localStorage.setItem(KEY,JSON.stringify(l.slice(0,10)))}catch(e){}};
+ function addSaved(phone){const p=normalizePhoneKey(phone);if(!p)return;const l=readSaved().filter(x=>x!==p);l.unshift(p);writeSaved(l)}
+ function removeSaved(phone){writeSaved(readSaved().filter(x=>x!==phone))}
+ function renderSaved(){
+  const box=document.getElementById("savedLoginList");if(!box)return;
+  const list=readSaved();
+  if(!list.length){box.innerHTML="";box.style.display="none";return}
+  box.style.display="block";
+  box.innerHTML=`<div class="field-label" style="margin-bottom:6px;">Saved accounts on this device</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">`+
+   list.map(p=>`<span class="preset-btn" style="display:inline-flex;align-items:center;gap:6px;"><button type="button" data-use="${p}" style="background:none;border:none;color:inherit;cursor:pointer;padding:0;font:inherit;">${p}</button><button type="button" data-rm="${p}" aria-label="Remove" style="background:none;border:none;color:inherit;cursor:pointer;padding:0 0 0 4px;font:inherit;opacity:.7;">×</button></span>`).join("")+`</div>`;
+ }
+ document.addEventListener("click",e=>{
+  const u=e.target.closest("[data-use]"),r=e.target.closest("[data-rm]");
+  if(u){const ph=document.getElementById("loginPhone");if(ph)ph.value=u.dataset.use;const pw=document.getElementById("loginPassword");if(pw)pw.focus();return}
+  if(r){removeSaved(r.dataset.rm);renderSaved()}
+ });
+ const _setMode=setAuthMode;
+ setAuthMode=function(mode){_setMode(mode);if(mode==="login")renderSaved()};
+ const _login=handleLoginSubmit;
+ handleLoginSubmit=async function(){await _login();const p=getCurrentUserPhone();if(p)addSaved(p)};
+ const _signup=handleSignupSubmit;
+ handleSignupSubmit=async function(){await _signup();const p=getCurrentUserPhone();if(p)addSaved(p)};
+ // insert the saved list container at the top of the login form
+ const lf=document.getElementById("authLoginForm");
+ if(lf&&!document.getElementById("savedLoginList")){const d=document.createElement("div");d.id="savedLoginList";d.style.display="none";lf.insertBefore(d,lf.firstChild)}
+ renderSaved();
+})();
+</script>
+
+<script>
+/* Admin panel refreshes itself every 30 seconds while it is open, so new client accounts and deposits appear without a manual reload. */
+setInterval(function(){
+  try{
+    if(document.visibilityState!=="visible") return;
+    if(!isAdminAccountLoggedIn()) return;
+    if(!document.getElementById("screen-admin")?.classList.contains("active")) return;
+    syncAllAccountsFromSupabase();
+  }catch(e){}
+},30000);
+</script>
+
 </body>
 </html>
