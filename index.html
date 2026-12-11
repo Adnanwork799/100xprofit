@@ -2575,7 +2575,11 @@
         // so a client is never left on one device only.
         const syncedOk = await syncAccountToSupabase(userObj);
         if (!syncedOk) {
-          showToast(`Account could not be saved to the server. Please check your internet and try again. ${lastSupabaseSyncError || ""}`);
+          const _e = String(lastSupabaseSyncError || "");
+          const _netIssue = /timeout|fetch|network|failed to/i.test(_e);
+          showToast(_netIssue
+            ? "Server se connection nahi ho paya. Internet check karke dobara try karein."
+            : `Account save nahi hua (server error): ${_e || "unknown"}`);
           return;
         }
 
