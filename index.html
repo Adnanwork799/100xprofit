@@ -2578,8 +2578,8 @@
           const _e = String(lastSupabaseSyncError || "");
           const _netIssue = /timeout|fetch|network|failed to/i.test(_e);
           showToast(_netIssue
-            ? "Server se connection nahi ho paya. Internet check karke dobara try karein."
-            : `Account save nahi hua (server error): ${_e || "unknown"}`);
+            ? "Unable to reach the server. Please check your internet connection and try again."
+            : `Your account could not be saved due to a server error: ${_e || "unknown error"}. Please contact support.`);
           return;
         }
 
