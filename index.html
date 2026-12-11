@@ -1590,6 +1590,23 @@
         </div>
 
 
+      </section>
+
+      <section class="screen" id="screen-admin">
+        <div style="margin-bottom:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="font-size:1.55rem;font-weight:900;letter-spacing:-0.4px;line-height:1.15;">Admin panel</div>
+            <button class="preset-btn" type="button" style="padding:6px 12px;border-radius:999px;font-size:0.76rem;" onclick="switchTab('home')">Home</button>
+          </div>
+          <div class="label-muted" style="font-size:0.84rem;margin-top:6px;">
+            Review members, approve deposits &amp; withdrawals, add manual deposits, and manage accounts.
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" onclick="refreshAdminWorkspace()" style="background:#3b82f6;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-size:0.84rem;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(59,130,246,0.28);">
+              Refresh
+            </button>
+          </div>
+        </div>
 
         <div id="adminTabBar" style="display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none;">
           <button type="button" id="admTab-overview" onclick="setAdminSectionTab('overview')" style="border:none;border-radius:999px;padding:8px 16px;font-size:0.82rem;font-weight:800;white-space:nowrap;cursor:pointer;background:#3b82f6;color:#fff;">Overview</button>
@@ -2285,6 +2302,7 @@
       }
       return "";
     }
+
     function hasActivePlanForUser(userObj) {
       if (!userObj || !userObj.state) return false;
       const plans = Array.isArray(userObj.state.activePlans) ? userObj.state.activePlans : [];
@@ -2592,7 +2610,6 @@
         }
         if (!acc) { showToast("Account not found or password incorrect"); return; }
         if (acc.isBlocked) { showToast("This account is blocked by Admin"); return; }
-
         resetWorkspaceForFreshSession();
         try { localStorage.setItem(CURRENT_USER_KEY, phone); } catch {}
         loadUserStateIntoApp(acc);
@@ -4235,7 +4252,19 @@
       refLockField.addEventListener("contextmenu", (e) => e.preventDefault());
     }
 
-
+    
+    const pinInpEl = document.getElementById("adminPinInput");
+    const pinConfInpEl = document.getElementById("adminPinConfirmInput");
+    [pinInpEl, pinConfInpEl].forEach(inp => {
+      if (inp) {
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            submitAdminPinModal();
+          }
+        });
+      }
+    });
 
     if (!getCurrentUserPhone()) {
       setAuthMode("signup");
