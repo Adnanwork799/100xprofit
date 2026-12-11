@@ -2005,7 +2005,11 @@
           { error: { message: "timeout" } }
         );
         if (res && res.error) {
-          lastSupabaseSyncError = res.error.message || "Supabase sync error";
+          if (res.error.code === "23505" || res.error.status === 409) {
+            lastSupabaseSyncError = "This number is already used. Please log in.";
+          } else {
+            lastSupabaseSyncError = res.error.message || "Supabase sync error";
+          }
           console.warn("Supabase upsert note:", res.error);
           return false;
         }
@@ -2021,11 +2025,16 @@
     async function syncAllAccountsFromSupabase() {
       if (!sbClient) return;
       try {
+        const adminWideSync = isAdminAccountLoggedIn();
+        const signedInPhone = normalizePhoneKey(getCurrentUserPhone());
+        // Normal client sessions must only fetch their own row. Only the
+        // authorized admin session loads the full account list for the dashboard.
+        if (!adminWideSync && !signedInPhone) return;
+        let accountQuery = sbClient.from("portal_accounts").select("*");
+        if (!adminWideSync) accountQuery = accountQuery.eq("phone", signedInPhone);
+        else accountQuery = accountQuery.order("updated_at", { ascending: false });
         const res = await withTimeoutPromise(
-          sbClient
-            .from("portal_accounts")
-            .select("*")
-            .order("updated_at", { ascending: false }),
+          accountQuery,
           7000,
           { data: null, error: { message: "timeout" } }
         );
@@ -2673,10 +2682,30 @@
           return;
         }
         if (existingAcc) {
-          showToast("This account already exists. Please login instead.");
+          showToast("This number is already used. Please log in.");
           setAuthMode("login");
           return;
         }
+
+        // Check Supabase too: a client may be signing up on a different
+        // device where this phone number is not present in localStorage.
+        if (sbClient) {
+          const remoteCheck = await withTimeoutPromise(
+            sbClient.from("portal_accounts").select("phone").eq("phone", phone).maybeSingle(),
+            6000,
+            { data: null, error: { message: "timeout" } }
+          );
+          if (remoteCheck && remoteCheck.error) {
+            showToast("Could not verify this number with the server. Please try again.");
+            return;
+          }
+          if (remoteCheck && remoteCheck.data) {
+            showToast("This number is already used. Please log in.");
+            setAuthMode("login");
+            return;
+          }
+        }
+
         const createdIso = nowIso;
         const freshState = {
           balance: 0, totalDeposit: 0, totalWithdraw: 0, planBonusEarned: 0, referralEarnings: 0,
@@ -2699,8 +2728,8 @@
           state: freshState
         };
 
-        if (existingIdx >= 0) accounts[existingIdx] = userObj;
-        else accounts.unshift(userObj);
+        // Never overwrite an existing account during signup.
+        accounts.unshift(userObj);
 
         resetWorkspaceForFreshSession();
         saveRegisteredAccounts(accounts);
@@ -2713,7 +2742,7 @@
         if (syncedOk) {
           showToast(`Account created for ${fullName}`);
         } else {
-          showToast(`Account saved locally for ${fullName}${lastSupabaseSyncError ? " (Cloud sync: " + lastSupabaseSyncError + ")" : ""}`);
+          showToast(`Account created on this device, but cloud sync failed. Please retry before using another device. ${lastSupabaseSyncError || ""}`);
         }
       } finally {
         setTimeout(() => { signupBtnLock = false; }, 600);
@@ -3278,56 +3307,44 @@
       return matchedPlan;
     }
 
-    function adminApproveUserDeposit(uIdx, dIdx) {
+    async function adminApproveUserDeposit(uIdx, dIdx) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) { showToast("Admin access denied"); return; }
       const accounts = getRegisteredAccounts();
+      const before = JSON.stringify(accounts);
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
       const target = u.state.deposits[dIdx];
-      if (!String(target.status || "").toLowerCase().includes("pending")) {
-        showToast("This deposit has already been processed");
-        return;
-      }
+      if (!String(target.status || "").toLowerCase().includes("pending")) { showToast("This deposit has already been processed"); return; }
       const matchedPlan = applyDepositApprovalToUser(accounts, uIdx, target);
       saveRegisteredAccounts(accounts);
-
+      const synced = await syncAccountToSupabase(u);
+      if (!synced) {
+        try { localStorage.setItem(ACCOUNTS_KEY, before); } catch {}
+        showToast(`Cloud save failed; approval was not confirmed. ${lastSupabaseSyncError || ""}`);
+        renderAdminWorkspace(); return;
+      }
       const curPhone = getCurrentUserPhone();
       const refreshedCurrent = accounts.find(acc => normalizePhoneKey(acc.phone) === curPhone);
-      if (refreshedCurrent) {
-        loadUserStateIntoApp(refreshedCurrent);
-      } else {
-        renderTeamActiveDepositors();
-      }
+      if (refreshedCurrent) loadUserStateIntoApp(refreshedCurrent); else renderTeamActiveDepositors();
       renderAdminWorkspace();
-      showToast(matchedPlan
-        ? `${matchedPlan.name} Activated for ${u.fullName} (24h profit will go to balance)`
-        : `Deposit PKR ${Number(target.amount || 0).toLocaleString()} approved for ${u.fullName}`);
+      showToast(matchedPlan ? `${matchedPlan.name} Activated for ${u.fullName} (24h profit will go to balance)` : `Deposit PKR ${Number(target.amount || 0).toLocaleString()} approved for ${u.fullName}`);
     }
 
-    function adminRejectUserDeposit(uIdx, dIdx) {
+    async function adminRejectUserDeposit(uIdx, dIdx) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) { showToast("Admin access denied"); return; }
       const accounts = getRegisteredAccounts();
+      const before = JSON.stringify(accounts);
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.deposits) || !u.state.deposits[dIdx]) return;
       const target = u.state.deposits[dIdx];
-      if (!String(target.status || "").toLowerCase().includes("pending")) {
-        showToast("This deposit has already been processed");
-        return;
-      }
+      if (!String(target.status || "").toLowerCase().includes("pending")) { showToast("This deposit has already been processed"); return; }
       target.status = "Rejected";
-      if (Array.isArray(u.state.transactions)) {
-        u.state.transactions = u.state.transactions.map(t => {
-          if (t && ((target.id && t.id === target.id) || (t.title === target.title && String(t.status || "").toLowerCase().includes("pending")))) {
-            return { ...t, status: "Rejected" };
-          }
-          return t;
-        });
-      }
-      accounts[uIdx] = u;
-      saveRegisteredAccounts(accounts);
-      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) {
-        loadUserStateIntoApp(u);
-      }
-      renderAdminWorkspace();
-      showToast(`Deposit rejected for ${u.fullName}`);
+      if (Array.isArray(u.state.transactions)) u.state.transactions = u.state.transactions.map(t => t && ((target.id && t.id === target.id) || (t.title === target.title && String(t.status || "").toLowerCase().includes("pending"))) ? { ...t, status: "Rejected" } : t);
+      accounts[uIdx] = u; saveRegisteredAccounts(accounts);
+      const synced = await syncAccountToSupabase(u);
+      if (!synced) { try { localStorage.setItem(ACCOUNTS_KEY, before); } catch {} showToast(`Cloud save failed; rejection was not confirmed. ${lastSupabaseSyncError || ""}`); renderAdminWorkspace(); return; }
+      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) loadUserStateIntoApp(u);
+      renderAdminWorkspace(); showToast(`Deposit rejected for ${u.fullName}`);
     }
 
     function renderAdminWithdrawalsList(wrap, accounts) {
@@ -3372,60 +3389,38 @@
       }
     }
 
-    function adminApproveUserWithdraw(uIdx, wIdx) {
-      const accounts = getRegisteredAccounts();
+    async function adminApproveUserWithdraw(uIdx, wIdx) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) { showToast("Admin access denied"); return; }
+      const accounts = getRegisteredAccounts(); const before = JSON.stringify(accounts);
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
       const target = u.state.withdrawals[wIdx];
-      if (!String(target.status || "").toLowerCase().includes("pending")) {
-        showToast("This withdrawal has already been processed");
-        return;
-      }
+      if (!String(target.status || "").toLowerCase().includes("pending")) { showToast("This withdrawal has already been processed"); return; }
       target.status = "Approved by Admin";
       u.state.totalWithdraw = (Number(u.state.totalWithdraw) || 0) + (Number(target.amount) || 0);
-      if (Array.isArray(u.state.transactions)) {
-        u.state.transactions = u.state.transactions.map(t => {
-          if (t && ((target.id && t.id === target.id) || (t.title === target.title && Number(t.amount) === Number(target.amount) && String(t.status || "").toLowerCase().includes("pending")))) {
-            return { ...t, status: "Approved by Admin" };
-          }
-          return t;
-        });
-      }
-      accounts[uIdx] = u;
-      saveRegisteredAccounts(accounts);
-      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) {
-        loadUserStateIntoApp(u);
-      }
-      renderAdminWorkspace();
-      showToast(`Withdrawal approved for ${u.fullName}`);
+      if (Array.isArray(u.state.transactions)) u.state.transactions = u.state.transactions.map(t => t && ((target.id && t.id === target.id) || (t.title === target.title && Number(t.amount) === Number(target.amount) && String(t.status || "").toLowerCase().includes("pending"))) ? { ...t, status: "Approved by Admin" } : t);
+      accounts[uIdx] = u; saveRegisteredAccounts(accounts);
+      const synced = await syncAccountToSupabase(u);
+      if (!synced) { try { localStorage.setItem(ACCOUNTS_KEY, before); } catch {} showToast(`Cloud save failed; approval was not confirmed. ${lastSupabaseSyncError || ""}`); renderAdminWorkspace(); return; }
+      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) loadUserStateIntoApp(u);
+      renderAdminWorkspace(); showToast(`Withdrawal approved for ${u.fullName}`);
     }
 
-    function adminRejectUserWithdraw(uIdx, wIdx) {
-      const accounts = getRegisteredAccounts();
+    async function adminRejectUserWithdraw(uIdx, wIdx) {
+      if (!isAdminAccountLoggedIn() || !adminTwoStepUnlocked) { showToast("Admin access denied"); return; }
+      const accounts = getRegisteredAccounts(); const before = JSON.stringify(accounts);
       const u = accounts[uIdx];
       if (!u || !u.state || !Array.isArray(u.state.withdrawals) || !u.state.withdrawals[wIdx]) return;
       const wdItem = u.state.withdrawals[wIdx];
-      if (!String(wdItem.status || "").toLowerCase().includes("pending")) {
-        showToast("This withdrawal has already been processed");
-        return;
-      }
+      if (!String(wdItem.status || "").toLowerCase().includes("pending")) { showToast("This withdrawal has already been processed"); return; }
       u.state.balance = (Number(u.state.balance) || 0) + (Number(wdItem.amount) || 0);
       wdItem.status = "Rejected";
-      if (Array.isArray(u.state.transactions)) {
-        u.state.transactions = u.state.transactions.map(t => {
-          if (t && ((wdItem.id && t.id === wdItem.id) || (t.title === wdItem.title && String(t.amount) === String(wdItem.amount) && String(t.status || "").toLowerCase().includes("pending")))) {
-            return { ...t, status: "Rejected" };
-          }
-          return t;
-        });
-      }
-      accounts[uIdx] = u;
-      saveRegisteredAccounts(accounts);
-      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) {
-        loadUserStateIntoApp(u);
-      }
-      renderAdminWorkspace();
-      showToast(`Withdrawal rejected & balance refunded for ${u.fullName}`);
+      if (Array.isArray(u.state.transactions)) u.state.transactions = u.state.transactions.map(t => t && ((wdItem.id && t.id === wdItem.id) || (t.title === wdItem.title && String(t.amount) === String(wdItem.amount) && String(t.status || "").toLowerCase().includes("pending"))) ? { ...t, status: "Rejected" } : t);
+      accounts[uIdx] = u; saveRegisteredAccounts(accounts);
+      const synced = await syncAccountToSupabase(u);
+      if (!synced) { try { localStorage.setItem(ACCOUNTS_KEY, before); } catch {} showToast(`Cloud save failed; rejection was not confirmed. ${lastSupabaseSyncError || ""}`); renderAdminWorkspace(); return; }
+      if (normalizePhoneKey(u.phone) === getCurrentUserPhone()) loadUserStateIntoApp(u);
+      renderAdminWorkspace(); showToast(`Withdrawal rejected & balance refunded for ${u.fullName}`);
     }
 
     async function runDuePlanCyclesFromUI() {
@@ -3816,7 +3811,7 @@
       }
     }
 
-    function submitDepositProof() {
+    async function submitDepositProof() {
       if (depositProofLock) return;
       const amt = pendingRechargeInfo ? pendingRechargeInfo.amount : Number(document.getElementById("rechargeAmount").value);
       const gw = pendingRechargeInfo ? pendingRechargeInfo.gateway : document.getElementById("gatewaySelect").value;
@@ -3831,32 +3826,36 @@
       }
       if (!proofScreenshotData) { showToast("Upload payment screenshot"); return; }
 
+      const curU = getCurrentUser();
+      if (!curU || !sbClient) { showToast("Cloud connection unavailable. Request was not submitted."); return; }
       depositProofLock = true;
       const proofBtn = document.querySelector("#depositProofPanel button.grad-btn-wide");
       if (proofBtn) proofBtn.disabled = true;
-
+      const oldDeposits = [...appState.deposits];
+      const oldTransactions = [...appState.transactions];
+      const oldChallengeLogs = [...appState.challengeLogs];
       try {
-        const curU = getCurrentUser();
         const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         const entryId = "dep_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
         const entry = {
-          id: entryId,
-          trxId: trxId,
-          userPhone: curU ? curU.phone : "",
-          userName: curU ? curU.fullName : "Member",
-          title: `${planLabel} via ${gw} • Trx: ${trxId}`,
-          amount: amt,
-          status: "Pending Admin Activation",
-          time: timeStr,
-          screenshot: proofScreenshotData
+          id: entryId, trxId, userPhone: curU.phone, userName: curU.fullName || "Member",
+          title: `${planLabel} via ${gw} • Trx: ${trxId}`, amount: amt,
+          status: "Pending Admin Activation", time: timeStr, screenshot: proofScreenshotData
         };
         appState.challengeLogs.unshift({ id: entryId + "_c", title: `${planLabel} • Trx: ${trxId}`, amount: amt, status: "Pending Admin", time: timeStr });
         appState.deposits.unshift(entry);
         appState.transactions.unshift({ id: entryId + "_t", title: entry.title, amount: entry.amount, status: entry.status, time: entry.time });
         syncAllUIAndPersist();
         const latestAcc = getCurrentUser();
-        if (latestAcc) syncAccountToSupabase(latestAcc);
-
+        const synced = latestAcc ? await syncAccountToSupabase(latestAcc) : false;
+        if (!synced) {
+          appState.deposits = oldDeposits;
+          appState.transactions = oldTransactions;
+          appState.challengeLogs = oldChallengeLogs;
+          syncAllUIAndPersist();
+          showToast(`Cloud save failed. Deposit was not confirmed. ${lastSupabaseSyncError || "Please try again."}`);
+          return;
+        }
         document.getElementById("trxIdInput").value = "";
         document.getElementById("paymentScreenshotInput").value = "";
         proofScreenshotData = "";
@@ -3865,15 +3864,17 @@
         document.getElementById("depositProofPanel").style.display = "none";
         pendingRechargeInfo = null;
         clearSelectedPlan();
-
         const subModal = document.getElementById("requestSubmittedModal");
         if (subModal) subModal.style.display = "flex";
-        showToast("Your request submitted");
+        showToast("Your request was saved to cloud");
+      } catch (err) {
+        appState.deposits = oldDeposits;
+        appState.transactions = oldTransactions;
+        appState.challengeLogs = oldChallengeLogs;
+        syncAllUIAndPersist();
+        showToast("Cloud save failed. Please try again.");
       } finally {
-        setTimeout(() => {
-          depositProofLock = false;
-          if (proofBtn) proofBtn.disabled = false;
-        }, 1200);
+        setTimeout(() => { depositProofLock = false; if (proofBtn) proofBtn.disabled = false; }, 1200);
       }
     }
 
@@ -3926,59 +3927,47 @@
       return true;
     }
 
-    function submitWithdraw() {
+    async function submitWithdraw() {
       if (withdrawBtnLock) return;
       const amt = Number(document.getElementById("withdrawAmount").value);
       const acc = document.getElementById("walletNumber").value.trim();
       const name = document.getElementById("walletHolder").value.trim();
       const avail = Number(appState.balance) || 0;
-
-      if (!amt || amt <= 0) {
-        setWithdrawError("Please enter a valid withdrawal amount.");
-        showToast("Enter valid withdrawal amount");
-        return;
-      }
-      if (amt > avail) {
-        const errMsg = `Insufficient balance (Available: PKR ${avail.toFixed(2)})`;
-        setWithdrawError(errMsg);
-        showToast(errMsg);
-        return;
-      }
-      if (amt < 50 || amt > 50000) {
-        const limMsg = "Withdrawal amount must be between PKR 50 and PKR 50,000";
-        setWithdrawError(limMsg);
-        showToast(limMsg);
-        return;
-      }
-      if (!acc || !name) {
-        setWithdrawError("");
-        showToast("Enter wallet number & account holder name");
-        return;
-      }
-
+      if (!amt || amt <= 0) { setWithdrawError("Please enter a valid withdrawal amount."); showToast("Enter valid withdrawal amount"); return; }
+      if (amt > avail) { const errMsg = `Insufficient balance (Available: PKR ${avail.toFixed(2)})`; setWithdrawError(errMsg); showToast(errMsg); return; }
+      if (amt < 50 || amt > 50000) { const limMsg = "Withdrawal amount must be between PKR 50 and PKR 50,000"; setWithdrawError(limMsg); showToast(limMsg); return; }
+      if (!acc || !name) { setWithdrawError(""); showToast("Enter wallet number & account holder name"); return; }
+      if (!getCurrentUser() || !sbClient) { showToast("Cloud connection unavailable. Request was not submitted."); return; }
       withdrawBtnLock = true;
+      const oldBalance = appState.balance;
+      const oldWithdrawals = [...appState.withdrawals];
+      const oldTransactions = [...appState.transactions];
       try {
         setWithdrawError("");
         appState.balance = Math.max(0, Number((avail - amt).toFixed(2)));
         const methodLabel = selectedWithdrawMethod === "jazzcash" ? "JazzCash" : "EasyPaisa";
         const wdId = "wd_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
-        const entry = {
-          id: wdId,
-          title: `Withdraw (${methodLabel}) to ${name} (${acc})`,
-          amount: amt,
-          status: "Pending",
-          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        };
+        const entry = { id: wdId, title: `Withdraw (${methodLabel}) to ${name} (${acc})`, amount: amt, status: "Pending", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) };
         appState.withdrawals.unshift(entry);
         appState.transactions.unshift(entry);
         syncAllUIAndPersist();
+        const latestAcc = getCurrentUser();
+        const synced = latestAcc ? await syncAccountToSupabase(latestAcc) : false;
+        if (!synced) {
+          appState.balance = oldBalance; appState.withdrawals = oldWithdrawals; appState.transactions = oldTransactions;
+          syncAllUIAndPersist();
+          showToast(`Cloud save failed. Withdrawal was not confirmed. ${lastSupabaseSyncError || "Please try again."}`);
+          return;
+        }
         document.getElementById("withdrawAmount").value = "";
         document.getElementById("walletNumber").value = "";
         document.getElementById("walletHolder").value = "";
-        showToast("Withdrawal request submitted");
-      } finally {
-        setTimeout(() => { withdrawBtnLock = false; }, 800);
-      }
+        showToast("Withdrawal request saved to cloud");
+      } catch (err) {
+        appState.balance = oldBalance; appState.withdrawals = oldWithdrawals; appState.transactions = oldTransactions;
+        syncAllUIAndPersist();
+        showToast("Cloud save failed. Please try again.");
+      } finally { setTimeout(() => { withdrawBtnLock = false; }, 800); }
     }
 
     function closeRequestSubmittedPopup() {
