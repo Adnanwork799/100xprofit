@@ -1728,7 +1728,7 @@
       if (rawName) {
         const byExactName = plansList.find(p => p.name.toUpperCase() === rawName);
         if (byExactName) return byExactName;
-        const m = rawName.match(/\bPLAN\s*(\d+)\b/);
+        const m = rawName.match(/PLAN\s*(\d+)/);
         if (m) {
           const num = Number(m[1]);
           const byNum = plansList.find(p => p.id === num);
@@ -3144,7 +3144,7 @@
 
     function matchPlanExact(titleText, amt) {
       const upperTitle = String(titleText || "").toUpperCase();
-      const planMatch = upperTitle.match(/\bPLAN\s*(\d+)\b/);
+      const planMatch = upperTitle.match(/PLAN\s*(\d+)/);
       if (planMatch) {
         const pid = Number(planMatch[1]);
         const byId = plansList.find(p => p.id === pid);
