@@ -1505,7 +1505,7 @@
       <section class="screen" id="screen-withdraw">
         <div class="card">
           <div style="font-weight:800;font-size:1.2rem;">Withdraw Funds</div>
-          <div class="label-muted" style="margin-bottom:14px;">Min PKR 50 — Max PKR 50,000 per withdrawal</div>
+          <div class="label-muted" style="margin-bottom:14px;">Min PKR 50 — Max PKR 50,000 per withdrawal • Maximum receive time: 1 hour</div>
 
           <div class="field-label">Select Method</div>
           <div class="method-grid" style="margin-bottom:14px;">
@@ -1527,7 +1527,7 @@
           </div>
 
           <div class="field-block">
-            <label class="field-label" for="withdrawAmount">Enter Amount (PKR 50 – 50,000)</label>
+            <label class="field-label" for="withdrawAmount">Enter Amount (PKR 50 – 50,000 • Max 1 hour)</label>
             <input class="input-box" id="withdrawAmount" type="number" placeholder="50 to 50000" min="50" max="50000" oninput="validateWithdrawAmountLive()" />
             <div id="withdrawBalanceError" style="display:none;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.45);color:#fda4af;font-size:0.78rem;font-weight:700;"></div>
           </div>
@@ -1677,7 +1677,7 @@
     <div id="requestSubmittedModal" style="display:none;position:fixed;inset:0;z-index:115;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
       <div style="width:100%;max-width:360px;background:#0e1730;border:1.5px solid rgba(16,185,129,0.5);border-radius:22px;padding:20px;color:#f8fafc;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,0.65);">
         <div style="font-weight:900;font-size:1.05rem;color:#34d399;margin-bottom:8px;">Your request submitted</div>
-        <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:16px;">Moved to History and sent to Admin Panel.</div>
+        <div style="font-size:0.82rem;color:#cbd5e1;margin-bottom:16px;">Admin request sent. Maximum receive time is 1 hour.</div>
         <button type="button" onclick="closeRequestSubmittedPopup()" style="width:100%;padding:11px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#10b981,#06b6d4);color:#fff;font-weight:800;font-size:0.88rem;cursor:pointer;">OK</button>
       </div>
     </div>
@@ -1728,7 +1728,7 @@
       if (rawName) {
         const byExactName = plansList.find(p => p.name.toUpperCase() === rawName);
         if (byExactName) return byExactName;
-        const m = rawName.match(/PLAN\s*(\d+)/);
+        const m = rawName.match(/\bPLAN\s*(\d+)\b/);
         if (m) {
           const num = Number(m[1]);
           const byNum = plansList.find(p => p.id === num);
@@ -1777,8 +1777,8 @@
       planBonusEarned: 0,
       referralEarnings: 0,
       activePlans: [],
-      waSupportNumber: "923489568219",
-      waChannelUrl: "https://whatsapp.com/channel/0029VbEIL80F6smzcoeKdf3G",
+      waSupportNumber: "923256559462",
+      waChannelUrl: "https://chat.whatsapp.com/KLDOZLPNqODEjqqkNrfxNE?s=cl&p=a&iam=2",
       deposits: [],
       withdrawals: [],
       transactions: [],
@@ -2035,8 +2035,13 @@
       }
     }
 
+    let supabaseSyncInFlight = null;
+    let supabaseRealtimeChannel = null;
+
     async function syncAllAccountsFromSupabase() {
       if (!sbClient) return;
+      if (supabaseSyncInFlight) return supabaseSyncInFlight;
+      supabaseSyncInFlight = (async () => {
       try {
         const adminWideSync = isAdminAccountLoggedIn();
         const signedInPhone = normalizePhoneKey(getCurrentUserPhone());
@@ -2189,6 +2194,27 @@
         }
       } catch (err) {
         console.warn("Supabase sync list note:", err);
+      } finally {
+        supabaseSyncInFlight = null;
+      }
+      })();
+      return supabaseSyncInFlight;
+    }
+
+    function setupRealtimeAccountSync() {
+      if (!sbClient || typeof sbClient.channel !== "function" || supabaseRealtimeChannel) return;
+      try {
+        supabaseRealtimeChannel = sbClient
+          .channel("portal-accounts-fast-sync")
+          .on("postgres_changes", { event: "*", schema: "public", table: "portal_accounts" }, () => {
+            if (document.hidden) return;
+            const activeTag = document.activeElement && document.activeElement.tagName;
+            if (activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA") return;
+            syncAllAccountsFromSupabase();
+          })
+          .subscribe();
+      } catch (err) {
+        console.warn("Realtime channel note:", err);
       }
     }
 
@@ -3144,7 +3170,7 @@
 
     function matchPlanExact(titleText, amt) {
       const upperTitle = String(titleText || "").toUpperCase();
-      const planMatch = upperTitle.match(/PLAN\s*(\d+)/);
+      const planMatch = upperTitle.match(/\bPLAN\s*(\d+)\b/);
       if (planMatch) {
         const pid = Number(planMatch[1]);
         const byId = plansList.find(p => p.id === pid);
@@ -3861,7 +3887,7 @@
         document.getElementById("withdrawAmount").value = "";
         document.getElementById("walletNumber").value = "";
         document.getElementById("walletHolder").value = "";
-        showToast("Withdrawal request saved to cloud");
+        showToast("Admin request sent • Maximum receive time: 1 hour");
       } catch (err) {
         appState.balance = oldBalance; appState.withdrawals = oldWithdrawals; appState.transactions = oldTransactions;
         syncAllUIAndPersist();
@@ -4365,16 +4391,21 @@
     renderGreetingAvatar((getCurrentUser() && getCurrentUser().fullName) || "M");
     renderTeamActiveDepositors();
 
+    setupRealtimeAccountSync();
     syncAllAccountsFromSupabase();
     setInterval(() => {
       processPlanCycles();
       renderActivePlansSection();
     }, 1000);
     setInterval(() => {
+      if (document.hidden) return;
       const activeTag = document.activeElement && document.activeElement.tagName;
       if (activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA") return;
       syncAllAccountsFromSupabase();
-    }, 20000);
+    }, 6000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncAllAccountsFromSupabase();
+    });
   </script>
   <div id="depositProofLightboxModal" style="display:none;position:fixed;inset:0;z-index:130;background:rgba(2,6,23,0.94);backdrop-filter:blur(8px);flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:12px;" onclick="closeDepositProofLightbox(event)">
     <div style="width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#f8fafc;">
