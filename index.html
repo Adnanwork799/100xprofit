@@ -4557,5 +4557,155 @@
 })();
 </script>
 
+<script>
+/* Step-by-step back navigation: steps back one screen/overlay at a time instead of jumping straight back or exiting. */
+(function(){
+  const stack = ["home"];
+  let ignoringPop = false;
+  let steppingBack = false;
+
+  function getActiveScreenName(){
+    const active = document.querySelector(".screen.active");
+    if (!active || !active.id) return "home";
+    return active.id.replace(/^screen-/, "") || "home";
+  }
+
+  function pushHistoryEntry(label){
+    if (ignoringPop || steppingBack) return;
+    try {
+      history.pushState({ portalNav: label, idx: stack.length }, "", window.location.href);
+    } catch(e) {}
+  }
+
+  function recordScreen(tabName){
+    if (!tabName) return;
+    if (steppingBack) return;
+    if (stack[stack.length - 1] !== tabName){
+      stack.push(tabName);
+      pushHistoryEntry("screen:" + tabName);
+    }
+  }
+
+  function closeTopOverlayIfAny(){
+    const lightbox = document.getElementById("depositProofLightboxModal");
+    if (lightbox && lightbox.style.display && lightbox.style.display !== "none"){
+      lightbox.style.display = "none";
+      return true;
+    }
+    const subModal = document.getElementById("requestSubmittedModal");
+    if (subModal && subModal.style.display && subModal.style.display !== "none"){
+      subModal.style.display = "none";
+      return true;
+    }
+    const admAlert = document.getElementById("adminRequestAlertModal");
+    if (admAlert && admAlert.style.display && admAlert.style.display !== "none"){
+      admAlert.style.display = "none";
+      return true;
+    }
+    const proofPanel = document.getElementById("depositProofPanel");
+    if (proofPanel && proofPanel.style.display && proofPanel.style.display !== "none"){
+      proofPanel.style.display = "none";
+      return true;
+    }
+    const drawer = document.getElementById("drawerPanel");
+    if (drawer && drawer.classList.contains("open")){
+      if (typeof closeDrawer === "function") closeDrawer();
+      return true;
+    }
+    return false;
+  }
+
+  const _switchTab = window.switchTab;
+  window.switchTab = function(tabName){
+    const res = _switchTab.apply(this, arguments);
+    const cur = getActiveScreenName();
+    if (!steppingBack && cur === tabName){
+      recordScreen(tabName);
+    }
+    return res;
+  };
+
+  const _openDrawer = window.openDrawer;
+  if (typeof _openDrawer === "function"){
+    window.openDrawer = function(){
+      const res = _openDrawer.apply(this, arguments);
+      pushHistoryEntry("drawer");
+      return res;
+    };
+  }
+
+  const _submitRecharge = window.submitRecharge;
+  if (typeof _submitRecharge === "function"){
+    window.submitRecharge = function(){
+      const res = _submitRecharge.apply(this, arguments);
+      const proofPanel = document.getElementById("depositProofPanel");
+      if (proofPanel && proofPanel.style.display !== "none"){
+        pushHistoryEntry("proofPanel");
+      }
+      return res;
+    };
+  }
+
+  window.stepBackPortal = function(){
+    if (closeTopOverlayIfAny()) return;
+    if (stack.length > 1){
+      stack.pop();
+      const prevTab = stack[stack.length - 1] || "home";
+      steppingBack = true;
+      try {
+        _switchTab(prevTab);
+      } finally {
+        steppingBack = false;
+      }
+    } else if (getActiveScreenName() !== "home"){
+      steppingBack = true;
+      try {
+        _switchTab("home");
+      } finally {
+        steppingBack = false;
+      }
+    }
+  };
+
+  try {
+    history.replaceState({ portalNav: "home", idx: 0 }, "", window.location.href);
+  } catch(e) {}
+
+  window.addEventListener("popstate", function(){
+    if (ignoringPop) return;
+    ignoringPop = true;
+    try {
+      if (closeTopOverlayIfAny()){
+        try { history.pushState({ portalNav: "stay", idx: stack.length }, "", window.location.href); } catch(e) {}
+        return;
+      }
+      if (stack.length > 1){
+        stack.pop();
+        const prevTab = stack[stack.length - 1] || "home";
+        steppingBack = true;
+        try {
+          _switchTab(prevTab);
+        } finally {
+          steppingBack = false;
+        }
+        try { history.pushState({ portalNav: "screen:" + prevTab, idx: stack.length }, "", window.location.href); } catch(e) {}
+      } else {
+        const cur = getActiveScreenName();
+        if (cur !== "home"){
+          steppingBack = true;
+          try {
+            _switchTab("home");
+          } finally {
+            steppingBack = false;
+          }
+          try { history.pushState({ portalNav: "screen:home", idx: 1 }, "", window.location.href); } catch(e) {}
+        }
+      }
+    } finally {
+      setTimeout(() => { ignoringPop = false; }, 0);
+    }
+  });
+})();
+</script>
 </body>
 </html>
